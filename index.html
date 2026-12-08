@@ -35,6 +35,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rou
 #count i{width:14px;height:14px;border-radius:50%;background:#e7b84a;box-shadow:inset 0 0 0 2px #b07a22;display:block}
 .wbtn{pointer-events:auto;appearance:none;background:none;border-style:solid;border-width:10px;border-color:transparent;border-image:var(--btn) 10 fill / 10px stretch;color:var(--brown);font:inherit;font-weight:800;font-size:15px;line-height:1.1;padding:3px 8px;min-height:44px;min-width:44px;cursor:pointer;image-rendering:pixelated}
 .wbtn:active,.wbtn.down{border-image-source:var(--btnd)}
+#sndBtn{font-size:18px;padding:3px 6px}#sndBtn.off{opacity:.6;text-decoration:line-through}
 .wbtn:focus-visible{outline:3px solid #fff3c7;outline-offset:2px}
 #act{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 26px);transform:translateX(-50%);font-size:17px;padding:5px 14px;white-space:nowrap;animation:pop .22s ease-out}
 #act.task{color:#2f5a22}
@@ -103,6 +104,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rou
       <li><b>Act</b>Walk up to a door, a villager or an animal and tap the button, or press Space.</li>
       <li><b>Tasks</b>Your three tasks sit top left (T to fold). A gold ! marks where to go.</li>
       <li><b>Travel</b>Open the Map (M) and pick a place to jump there.</li>
+      <li><b>Sound</b>Music and village sounds start on your first tap. Tap ♪ or press N to mute.</li>
     </ul>
   </aside>
   <section id="shell" aria-label="Meadowbrook game">
@@ -110,6 +112,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rou
     <div class="hud">
       <div class="pill" id="where">Meadowbrook</div>
       <div class="pill" id="count" title="Places visited"><i></i><span id="countN">0 / 21</span></div>
+      <button class="wbtn" id="sndBtn" aria-label="Sound on, tap to mute" aria-pressed="true" title="Sound (N)">♪</button>
       <button class="wbtn" id="mapBtn" aria-label="Open the map">Map</button>
     </div>
     <section id="tasks" aria-label="Village tasks">
@@ -488,7 +491,7 @@ function doStep(t) {
       t.done = true; t.item = null; TS.total++;
       const n = TS.tasks.filter(x => x.done).length;
       stamp = n === TS.tasks.length ? 'All three done! New tasks at ' + nextTime() : 'Task done · ' + n + ' of ' + TS.tasks.length;
-      burst(P.x, P.y - 24);
+      burst(P.x, P.y - 24); if (live()) SFX.chime(out(.9, 0), SND.ctx.currentTime + .05);
     } else { const h = def.steps[t.step].hint; stamp = 'Next: ' + h[0].toLowerCase() + h.slice(1); }
     say(title, st.say, stamp); saveTasks(); renderTasks();
   };
@@ -762,7 +765,7 @@ function draw(t) {
   vis.sort((a, b) => a.base - b.base);
   for (const o of vis) o.player ? drawPlayer(ctx) : drawObj(ctx, o, t);
   drawParts(ctx, t, false);
-  drawBees(ctx, t); drawFlies(ctx, t); drawLamp(ctx, t);
+  drawBees(ctx, t); drawFlies(ctx, t); drawLamp(ctx, t); drawBubbles(ctx);
   if (!Q.has('full')) { const tg = taskTargets(); drawMarkers(ctx, t, tg); drawEdgeArrows(tg, s, ox, oy); }
 }
 
@@ -866,10 +869,207 @@ addEventListener('keydown', e => {
   if (e.key === ' ' || e.key === 'Enter' || e.key === 'e' || e.key === 'E') { if (modal === 'map' || (e.target.tagName === 'BUTTON' && e.target !== act)) return; e.preventDefault(); interact(); }
   if (e.key === 'm' || e.key === 'M') modal === 'map' ? closeMap() : openMap();
   if (e.key === 't' || e.key === 'T') $('tasksHead').click();
+  if (e.key === 'n' || e.key === 'N') setSound(!SND.on);
   if (e.key === 'Escape') { if (modal === 'map') closeMap(); else if (modal === 'dlg') closeDlg(); }
 });
 addEventListener('keyup', e => { if (KM[e.key]) keys[KM[e.key]] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; stopStick(); });
+
+/* ---------- sound: everything is synthesised with Web Audio, no files ---------- */
+const SND = { ctx: null, on: true, music: null, sfx: null, verb: null, buzz: null, nextBar: 0, bar: 0, mel: 2, birdT: 4, idleT: 6, cd: {} };
+try { SND.on = localStorage.getItem('meadowbrook-sound') !== 'off'; } catch (e) {}
+const live = () => SND.ctx && SND.ctx.state === 'running';
+const NOTE = m => 440 * Math.pow(2, (m - 69) / 12);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function audioInit() {
+  if (SND.ctx) { if (SND.on && !document.hidden && SND.ctx.state !== 'running') SND.ctx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  const a = SND.ctx = new AC();
+  const len = Math.floor(a.sampleRate * 2.6), ir = a.createBuffer(2, len, a.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+  SND.verb = a.createConvolver(); SND.verb.buffer = ir;
+  const wet = a.createGain(); wet.gain.value = .5; SND.verb.connect(wet); wet.connect(a.destination);
+  SND.music = a.createGain(); SND.music.gain.setValueAtTime(0, a.currentTime); SND.music.gain.linearRampToValueAtTime(.3, a.currentTime + 5);
+  SND.music.connect(a.destination); SND.music.connect(SND.verb);
+  SND.sfx = a.createGain(); SND.sfx.gain.value = .75; SND.sfx.connect(a.destination);
+  const sv = a.createGain(); sv.gain.value = .22; SND.sfx.connect(sv); sv.connect(SND.verb);
+  // bee buzz: two detuned saws, fluttered, faded in near the hives
+  const bf = a.createBiquadFilter(); bf.type = 'bandpass'; bf.frequency.value = 520; bf.Q.value = 1.2;
+  const trem = a.createGain(), lfo = a.createOscillator(), lg = a.createGain();
+  lfo.frequency.value = 19; lg.gain.value = .35; trem.gain.value = .65; lfo.connect(lg); lg.connect(trem.gain); lfo.start();
+  SND.buzz = a.createGain(); SND.buzz.gain.value = 0;
+  [208, 213, 417].forEach((f, i) => { const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const g = a.createGain(); g.gain.value = i < 2 ? .5 : .15; o.connect(g); g.connect(bf); o.start(); });
+  bf.connect(trem); trem.connect(SND.buzz); SND.buzz.connect(SND.sfx);
+  SND.nextBar = a.currentTime + .4;
+  setInterval(schedMusic, 150);
+  if (!SND.on) a.suspend();
+}
+function setSound(on, boot) {
+  SND.on = on;
+  try { localStorage.setItem('meadowbrook-sound', on ? 'on' : 'off'); } catch (e) {}
+  const b = $('sndBtn'); b.classList.toggle('off', !on); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Sound on, tap to mute' : 'Sound off, tap to unmute');
+  if (boot) return;
+  if (on) audioInit(); else if (SND.ctx) SND.ctx.suspend();
+}
+document.addEventListener('visibilitychange', () => { if (!SND.ctx) return; if (document.hidden) SND.ctx.suspend(); else if (SND.on) SND.ctx.resume(); });
+addEventListener('pointerdown', audioInit, true); addEventListener('keydown', audioInit, true);
+
+/* building blocks */
+function out(v, pan) {
+  const a = SND.ctx, g = a.createGain(); g.gain.value = v;
+  if (a.createStereoPanner) { const p = a.createStereoPanner(); p.pan.value = clamp(pan || 0, -.75, .75); g.connect(p); p.connect(SND.sfx); } else g.connect(SND.sfx);
+  return g;
+}
+function at3(x, y, base = 1) { // volume and pan for a sound coming from a spot in the world
+  const d = dist(P.x, P.y, x, y), v = base * Math.pow(clamp(1 - d / 460, 0, 1), 1.4);
+  return v < .03 ? null : out(v, (x - P.x) / 240);
+}
+function ramp(par, pts) { par.setValueAtTime(pts[0][1], pts[0][0]); for (let i = 1; i < pts.length; i++) par.linearRampToValueAtTime(pts[i][1], pts[i][0]); }
+function tone(dest, type, t, dur, freq, gain, filt) {
+  const a = SND.ctx, o = a.createOscillator(), g = a.createGain(); o.type = type;
+  Array.isArray(freq) ? ramp(o.frequency, freq) : o.frequency.setValueAtTime(freq, t);
+  Array.isArray(gain) ? ramp(g.gain, gain) : (g.gain.setValueAtTime(.0001, t), g.gain.linearRampToValueAtTime(gain, t + .01), g.gain.exponentialRampToValueAtTime(.0001, t + dur));
+  let node = o;
+  if (filt) { const f = a.createBiquadFilter(); f.type = filt.type || 'lowpass'; f.Q.value = filt.q || 1; Array.isArray(filt.f) ? ramp(f.frequency, filt.f) : f.frequency.setValueAtTime(filt.f, t); o.connect(f); node = f; }
+  node.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + .05);
+  return o;
+}
+function noise(dest, t, dur, gain, f) {
+  const a = SND.ctx, n = Math.floor(a.sampleRate * dur), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; fl.type = 'lowpass'; fl.frequency.value = f;
+  g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(fl); fl.connect(g); g.connect(dest); s.start(t);
+}
+
+/* voices */
+const SFX = {
+  meow(o, t) {
+    const p = .9 + Math.random() * .25, f = x => x * p;
+    tone(o, 'sawtooth', t, .62, [[t, f(560)], [t + .18, f(820)], [t + .6, f(520)]], [[t, 0], [t + .06, .9], [t + .4, .75], [t + .62, 0]], { type: 'bandpass', q: 3, f: [[t, 900], [t + .22, 2300], [t + .6, 850]] });
+  },
+  moo(o, t) {
+    const v = tone(o, 'sawtooth', t, 1.45, [[t, 128], [t + .3, 122], [t + 1.4, 100]], [[t, 0], [t + .18, .8], [t + 1.1, .7], [t + 1.45, 0]], { q: 5, f: [[t, 260], [t + .4, 820], [t + 1.4, 330]] });
+    const l = SND.ctx.createOscillator(), lg = SND.ctx.createGain(); l.frequency.value = 5.5; lg.gain.value = 3; l.connect(lg); lg.connect(v.frequency); l.start(t); l.stop(t + 1.5);
+  },
+  bok(o, t) {
+    [[0, 1], [.15, 1], [.34, 1.3]].forEach(([dt, k]) => tone(o, 'square', t + dt, .11, [[t + dt, 760 * k], [t + dt + .1, 430 * k]], .35, { type: 'bandpass', q: 2, f: 1300 }));
+  },
+  woof(o, t, small) {
+    const k = small ? 1.45 : 1;
+    [0, .24].forEach(dt => { tone(o, 'sawtooth', t + dt, .17, [[t + dt, 330 * k], [t + dt + .16, 150 * k]], .55, { f: 900 * k, q: 2 }); noise(o, t + dt, .12, .25, 1400 * k); });
+  },
+  chirp(o, t) {
+    const n = 2 + Math.floor(Math.random() * 3), b = 2600 + Math.random() * 900;
+    for (let i = 0; i < n; i++) { const s = t + i * (.13 + Math.random() * .05); tone(o, 'sine', s, .1, [[s, b], [s + .04, b * 1.45], [s + .1, b * 1.1]], .35); }
+  },
+  chime(o, t) { [72, 76, 79, 84].forEach((m, i) => pluck(o, t + i * .09, NOTE(m), .22)); },
+};
+function babble(o, t, n, text) { // villagers speak in little pitched blips, one per syllable
+  const base = n.vp || (n.vp = ({ v1: 150, v2: 215, v3: 290 })[n.b] * (.88 + ([...n.id].reduce((s, ch) => s + ch.charCodeAt(0), 0) % 7) * .04));
+  const syl = clamp((text.match(/[aeiouy]+/gi) || []).length, 1, 7);
+  const VOW = [650, 900, 1200, 1600];
+  for (let i = 0; i < syl; i++) {
+    const last = i === syl - 1, d = .09 + Math.random() * .04, f = base * (1 + (Math.random() - .35) * .28) * (last ? 1.12 : 1);
+    const fr = last ? [[t, f], [t + d, f * .9]] : f;
+    tone(o, 'square', t, d + .03, fr, [[t, 0], [t + .012, .45], [t + d, .35], [t + d + .03, 0]], { type: 'bandpass', q: 2.5, f: VOW[Math.floor(Math.random() * 4)] });
+    tone(o, 'triangle', t, d + .03, fr, [[t, 0], [t + .012, .3], [t + d, .25], [t + d + .03, 0]]);
+    t += d + .035;
+  }
+}
+function pluck(dest, t, f, v) {
+  tone(dest, 'sine', t, 1.8, f, [[t, 0], [t + .012, v], [t + 1.8, 0]]);
+  tone(dest, 'sine', t, .6, f * 2, [[t, 0], [t + .008, v * .25], [t + .6, 0]]);
+}
+
+/* calm background music: a slow four-chord loop, a soft pad, and a kalimba-like melody that wanders */
+const PROG = [[48, [60, 64, 67, 71]], [45, [57, 60, 64, 67]], [41, [57, 60, 65, 69]], [43, [59, 62, 67, 69]]];
+const MEL = [67, 69, 72, 74, 76, 79, 81, 84], BEAT = 60 / 66;
+function schedMusic() {
+  if (!live()) return;
+  const a = SND.ctx; if (SND.nextBar < a.currentTime) SND.nextBar = a.currentTime + .1;
+  while (SND.nextBar < a.currentTime + 1.5) { playBar(SND.nextBar, SND.bar++); SND.nextBar += BEAT * 4; }
+}
+function playBar(t, i) {
+  const a = SND.ctx, [root, ch] = PROG[i % 4], L = BEAT * 4;
+  ch.forEach((m, k) => {
+    const o = a.createOscillator(), f = a.createBiquadFilter(), g = a.createGain();
+    o.type = 'triangle'; o.frequency.value = NOTE(m); o.detune.value = k % 2 ? -7 : 7; f.frequency.value = 1000;
+    ramp(g.gain, [[t, 0], [t + 1.5, .055], [t + L - .1, .05], [t + L + 1.3, 0]]);
+    o.connect(f); f.connect(g); g.connect(SND.music); o.start(t); o.stop(t + L + 1.4);
+  });
+  tone(SND.music, 'sine', t, L, NOTE(root), [[t, 0], [t + .08, .16], [t + L, 0]]);
+  const quiet = i % 8 >= 6;
+  for (let s = 0; s < 8; s++) {
+    if (Math.random() > (quiet ? .12 : s % 2 ? .25 : .5)) continue;
+    SND.mel = clamp(SND.mel + Math.floor(Math.random() * 5) - 2, 0, MEL.length - 1);
+    pluck(SND.music, t + s * BEAT / 2 + Math.random() * .02, NOTE(MEL[SND.mel]), .13);
+  }
+}
+
+/* speech bubbles and who makes which noise */
+const bubbles = [];
+function speak(pos, text) { bubbles.push({ pos, text, age: 0, life: 1.9 }); }
+const GREET = ['Hello!', 'Hi!', 'Hey!', 'Hi there!', 'Hey, neighbour!', 'Hello, friend!', 'Lovely day!', 'Hiya!'];
+const CRY = { cat: ['meow', ['Meow!', 'Mrrow!', 'Prrp?']], cow: ['moo', ['Mooo!', 'Moo!']], chicken: ['bok', ['Bok bok!', 'Bawk!', 'Cluck!']], dog: ['woof', ['Woof!', 'Woof woof!']], dog2: ['woof', ['Arf!', 'Yip!']] };
+const critPos = o => () => [o.x + o.w / 2, o.y - 2];
+function animalCry(o, base = 1, bubble = true) {
+  const c = CRY[o.k]; if (!c) return;
+  if (bubble) speak(critPos(o), c[1][Math.floor(rand() * c[1].length)]);
+  if (!live()) return;
+  const d = at3(o.cr.fx, o.cr.fy, base); if (d) SFX[c[0]](d, SND.ctx.currentTime + .02, o.k === 'dog2');
+}
+function greet(n, text) {
+  speak(() => [n.ob.x + n.ob.w / 2, n.ob.y - 2], text);
+  if (!live()) return;
+  const d = at3(n.fx, n.fy, 1); if (d) babble(d, SND.ctx.currentTime + .02, n, text);
+}
+function ready(key, t, wait) { if ((SND.cd[key] || 0) > t) return false; SND.cd[key] = t + wait; return true; }
+function soundTick(dt, t) {
+  for (let i = bubbles.length - 1; i >= 0; i--) if ((bubbles[i].age += dt) > bubbles[i].life) bubbles.splice(i, 1);
+  if (modal === 'fade') return;
+  // walk past someone and they say hi
+  for (const n of people) {
+    const d = dist(P.x, P.y, n.fx, n.fy);
+    if (d < 80) { if (!n.inR && ready('n:' + n.id, t, 16)) greet(n, GREET[Math.floor(rand() * GREET.length)]); n.inR = true; }
+    else if (d > 115) n.inR = false;
+  }
+  for (const o of critters) {
+    const d = dist(P.x, P.y, o.cr.fx, o.cr.fy), key = o.k === 'chicken' ? 'chickens' : o.cr.id;
+    if (d < 72) { if (!o.inR && ready('c:' + key, t, 9)) animalCry(o); o.inR = true; }
+    else if (d > 100) o.inR = false;
+  }
+  for (const h of hives) {
+    const d = dist(P.x, P.y, h.x + h.w / 2, h.base), was = h.inR;
+    h.inR = d < 120 ? true : d > 160 ? false : was;
+    if (h.inR && !was && ready('hive' + h.i, t, 15)) speak(() => [h.x + h.w / 2, h.y - 4], 'Bzzz…');
+  }
+  // now and then an animal nearby speaks up on its own, and birds sing
+  SND.idleT -= dt;
+  if (SND.idleT <= 0) {
+    SND.idleT = 6 + rand() * 9;
+    const near = critters.filter(o => { const d = dist(P.x, P.y, o.cr.fx, o.cr.fy); return d > 100 && d < 380; });
+    if (near.length) { const o = near[Math.floor(rand() * near.length)]; animalCry(o, .7, o.x > view.x && o.x < view.x + view.w && o.y > view.y && o.y < view.y + view.h); }
+  }
+  if (!live()) return;
+  const now = SND.ctx.currentTime;
+  let hd = 1e9; for (const h of hives) hd = Math.min(hd, dist(P.x, P.y, h.x + h.w / 2, h.base));
+  SND.buzz.gain.setTargetAtTime(.14 * Math.pow(clamp(1 - hd / 240, 0, 1), 2), now, .15);
+  SND.birdT -= dt;
+  if (SND.birdT <= 0) { SND.birdT = 5 + rand() * 9; SFX.chirp(out(.07 + rand() * .06, rand() * 1.4 - .7), now + .02); }
+}
+function drawBubbles(c) {
+  if (!bubbles.length) return;
+  c.font = '800 9px ui-rounded,"SF Pro Rounded","Nunito","Trebuchet MS",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (const b of bubbles) {
+    const [x, y] = b.pos(), u = b.age / b.life, k = Math.min(1, b.age / .12) * (1 + .15 * Math.max(0, 1 - b.age / .2)), lift = Math.min(1, b.age / .2) * 4;
+    const w = Math.ceil(c.measureText(b.text).width / 2) * 2 + 10, h = 14;
+    c.save(); c.globalAlpha = u > .8 ? (1 - u) / .2 : 1; c.translate(Math.round(x), Math.round(y - lift)); c.scale(k, k);
+    c.fillStyle = '#4a3523'; c.fillRect(-w / 2 + 1, -h - 5, w - 2, h + 2); c.fillRect(-w / 2, -h - 4, w, h); c.fillRect(-3, -4, 6, 2); c.fillRect(-1, -2, 2, 2);
+    c.fillStyle = '#fbf1d3'; c.fillRect(-w / 2 + 2, -h - 4, w - 4, h); c.fillRect(-w / 2 + 1, -h - 3, w - 2, h - 2); c.fillRect(-2, -5, 4, 2);
+    c.fillStyle = '#4a3523'; c.fillText(b.text, 0, -h / 2 - 4);
+    c.restore();
+  }
+}
 
 /* ---------- loop ---------- */
 let whereName = '';
@@ -910,9 +1110,9 @@ function findAction() {
   }
   let best = null, bd = 50;
   for (const n of people) { const d = dist(P.x, P.y, n.fx, n.fy); if (d < bd) { bd = d; best = n; } }
-  if (best) { const n = best; return { key: 'npc:' + n.id, btn: 'Talk to ' + n.name.replace('Father ', '').replace('Mayor ', ''), go: () => { say(n.name, n.lines[n.li], '', n.role); n.li = (n.li + 1) % n.lines.length; } }; }
+  if (best) { const n = best; return { key: 'npc:' + n.id, btn: 'Talk to ' + n.name.replace('Father ', '').replace('Mayor ', ''), go: () => { if (live()) babble(out(.8, 0), SND.ctx.currentTime + .02, n, n.lines[n.li].split(' ').slice(0, 6).join(' ')); say(n.name, n.lines[n.li], '', n.role); n.li = (n.li + 1) % n.lines.length; } }; }
   for (const o of critters) {
-    if (dist(P.x, P.y, o.cr.fx, o.cr.fy) < 40) { const c = o.cr; return { key: 'cr:' + c.id, btn: c.btn, go: () => { const L = c.lines[c.li || 0]; c.li = ((c.li || 0) + 1) % c.lines.length; say(c.name, L); } }; }
+    if (dist(P.x, P.y, o.cr.fx, o.cr.fy) < 40) { const c = o.cr; return { key: 'cr:' + c.id, btn: c.btn, go: () => { const L = c.lines[c.li || 0]; c.li = ((c.li || 0) + 1) % c.lines.length; animalCry(o, 1.2, false); say(c.name, L); } }; }
   }
   for (const p of zones) if (P.x > p.z.x0 && P.x < p.z.x1 && P.y > p.z.y0 && P.y < p.z.y1 + 4) return { key: 'zone:' + p.id, btn: p.btn || 'Visit ' + p.name.toLowerCase(), go: () => visitPlace(p) };
   return null;
@@ -934,7 +1134,7 @@ function update(dt, t) {
     else P.dir = uy < 0 ? 'back' : 'front';
     P.t += dt;
   } else P.t = 0;
-  moveCritters(dt); movePeople(dt); ambient(dt, t);
+  moveCritters(dt); movePeople(dt); ambient(dt, t); soundTick(dt, t);
   if (!modal) {
     const a = findAction();
     if ((a && a.key) !== (near && near.key)) {
@@ -969,6 +1169,7 @@ function init() {
   SAILS = spinFrames('wm_sails', 96, 74, 48);
   WHEEL = spinFrames('mill_wheel', 44, 46, 24, 44);
   buildGround(); buildMinimap(); setCount(); resize();
+  $('sndBtn').onclick = () => setSound(!SND.on); setSound(SND.on, true);
   if (TS.round !== roundNow() || Q.has('tasks')) newRound(roundNow());
   flowers.forEach(f => f.hidden = TS.picked.includes(f.i));
   renderTasks(); tickTasks();
@@ -976,7 +1177,7 @@ function init() {
   if (!Q.has('nointro') && !Q.has('full') && !startAt) say('Welcome to Meadowbrook', 'Drag anywhere (or use the arrow keys) to walk. Your three village tasks are top left, and a gold ! shows where to go. New tasks arrive every 15 minutes. Tap the button that pops up to visit, talk or help.');
   requestAnimationFrame(frame);
 }
-if (Q.has('debug')) window.__mb = { P, get TS() { return TS; }, people, critters, placeById, peopleById, critterById, TZ, appleTrees, flowers, parts, get modal() { return modal; }, get near() { return near && near.btn; } };
+if (Q.has('debug')) window.__mb = { P, get TS() { return TS; }, people, critters, placeById, peopleById, critterById, TZ, appleTrees, flowers, parts, get modal() { return modal; }, get near() { return near && near.btn; }, SND, bubbles };
 let loaded = 0; const names = Object.keys(ATL);
 names.forEach(n => { const im = new Image(); im.onload = () => { if (++loaded === names.length) init(); }; im.src = ATL[n]; img[n] = im; });
 }
