@@ -32,6 +32,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rou
 .pill{background:rgba(58,41,27,.84);color:#f6ead0;border-radius:999px;padding:7px 13px;font-weight:700;font-size:14px;line-height:1.2;white-space:nowrap;box-shadow:0 2px 0 rgba(0,0,0,.25)}
 #where{overflow:hidden;text-overflow:ellipsis;margin-right:auto}
 #count{display:flex;align-items:center;gap:6px}
+#fishPill{display:flex;align-items:center;gap:4px}#fishPill img{width:20px;height:20px;image-rendering:pixelated;margin:-3px 0}
 #count i{width:14px;height:14px;border-radius:50%;background:#e7b84a;box-shadow:inset 0 0 0 2px #b07a22;display:block}
 .wbtn{pointer-events:auto;appearance:none;background:none;border-style:solid;border-width:10px;border-color:transparent;border-image:var(--btn) 10 fill / 10px stretch;color:var(--brown);font:inherit;font-weight:800;font-size:15px;line-height:1.1;padding:3px 8px;min-height:44px;min-width:44px;cursor:pointer;image-rendering:pixelated}
 .wbtn:active,.wbtn.down{border-image-source:var(--btnd)}
@@ -104,6 +105,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rou
       <li><b>Act</b>Walk up to a door, a villager or an animal and tap the button, or press Space.</li>
       <li><b>Tasks</b>Your three tasks sit top left (T to fold). A gold ! marks where to go.</li>
       <li><b>Travel</b>Open the Map (M) and pick a place to jump there.</li>
+      <li><b>Fish</b>Go fishing at the dock any time, then feed your catch to Biscuit.</li>
       <li><b>Sound</b>Music and village sounds start on your first tap. Tap ♪ or press N to mute.</li>
     </ul>
   </aside>
@@ -112,6 +114,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rou
     <div class="hud">
       <div class="pill" id="where">Meadowbrook</div>
       <div class="pill" id="count" title="Places visited"><i></i><span id="countN">0 / 21</span></div>
+      <div class="pill" id="fishPill" title="Fish in your basket" hidden><img id="fishImg" alt="Fish"><span id="fishN">0</span></div>
       <button class="wbtn" id="sndBtn" aria-label="Sound on, tap to mute" aria-pressed="true" title="Sound (N)">♪</button>
       <button class="wbtn" id="mapBtn" aria-label="Open the map">Map</button>
     </div>
@@ -1191,7 +1194,39 @@ function foundSecret(id) {
 }
 const DIG = { x: 0, y: 0 }; // set at boot to a clear spot by the windmill
 let scareN = 0, petN = 0;
+
+/* fishing any time, and a basket of fish for Biscuit */
+let fishN = 0;
+try { fishN = +localStorage.getItem('meadowbrook-fish') || 0; } catch (e) {}
+function setFish(n) {
+  fishN = Math.max(0, n); try { localStorage.setItem('meadowbrook-fish', String(fishN)); } catch (e) {}
+  $('fishN').textContent = fishN; $('fishPill').hidden = fishN === 0;
+}
+const CATCH = [
+  [.08, null, 'An old boot. Finn says it’s his. It isn’t.'],
+  [.18, null, 'Nothing bites. The lake is thinking about it.'],
+  [.82, 1, 'A little silver fish! Into the basket it goes.'],
+  [.96, 1, 'A speckled trout, nice and plump.'],
+  [1, 2, 'A fat golden carp! It counts as two. Finn is going to be so jealous.'],
+];
+function goFishing() {
+  P.pose = 'fish'; modal = 'pose'; act.hidden = true; stopStick();
+  if (live()) { const t = SND.ctx.currentTime, o = out(.8, 0); swish(o, t, .3, .2, 1500, 'bandpass', 1, .3); tone(o, 'sine', t + .45, .15, [[t + .45, 700], [t + .58, 220]], .2); for (let i = 0; i < 6; i++) tick(o, t + 1.1 + i * .07, .15, 2500); }
+  setTimeout(() => {
+    P.pose = null; modal = null;
+    const r = rand(), c = CATCH.find(x => r < x[0]);
+    if (c[1]) { setFish(fishN + c[1]); if (live()) { const t = SND.ctx.currentTime, o = out(.8, 0); swish(o, t, .35, .3, 1800, 'bandpass', .8, .2); drips(o, t + .05, .4, .12, 5); } }
+    say('Fishing', c[2], c[1] ? 'Fish in your basket: ' + fishN + ' · Biscuit would love one' : 'Try again?');
+  }, 1700);
+}
+const FEED = ['Biscuit gobbles it up in three bites, then washes her face very seriously.', 'Crunch, crunch. Biscuit purrs so loudly the chickens look over.', 'Biscuit eats half, then hides the rest under your chair for later.', 'Biscuit takes the fish, trots off, and comes back for another. Of course.'];
+let feedI = 0;
+function feedCat() {
+  setFish(fishN - 1); thank({ a: 'cat' });
+  say('Biscuit', FEED[feedI++ % FEED.length], fishN ? fishN + ' fish left in your basket' : 'Basket empty. Back to the dock?');
+}
 const SPOTS = [
+  { id: 'fishing', near: () => { const z = placeById.dock.z; return [(z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2, 52]; }, when: () => visited.includes('dock'), btn: 'Go fishing', go: goFishing },
   { id: 'well', near: () => { const w = objs.find(o => o.k === 'well'); return [w.x + w.w / 2, w.base + 10, 34]; }, btn: 'Shout down the well', go() {
     const st = foundSecret('well');
     say('The old well', 'You lean over and shout "Hellooo!" … "hellooo…" … "llooo…" Something down there sounds a lot like a frog.', st);
@@ -1326,7 +1361,7 @@ function findAction() {
   for (const n of people) { const d = dist(P.x, P.y, n.fx, n.fy); if (d < bd) { bd = d; best = n; } }
   if (best) { const n = best; return { key: 'npc:' + n.id, btn: 'Talk to ' + n.name.replace('Father ', '').replace('Mayor ', ''), go: () => { if (live()) babble(out(.8, 0), SND.ctx.currentTime + .02, n, n.lines[n.li].split(' ').slice(0, 6).join(' ')); say(n.name, n.lines[n.li], '', n.role); n.li = (n.li + 1) % n.lines.length; } }; }
   for (const o of critters) {
-    if (dist(P.x, P.y, o.cr.fx, o.cr.fy) < 40) { const c = o.cr; return { key: 'cr:' + c.id, btn: c.btn, go: () => { const L = c.lines[c.li || 0]; c.li = ((c.li || 0) + 1) % c.lines.length; animalCry(o, 1.2, false); if (o.k === 'cat' && petCat(o)) return; say(c.name, L); } }; }
+    if (dist(P.x, P.y, o.cr.fx, o.cr.fy) < 40) { const c = o.cr; if (o.k === 'cat' && fishN > 0) return { key: 'cr:cat:feed' + fishN, btn: 'Feed Biscuit a fish', go: feedCat }; return { key: 'cr:' + c.id, btn: c.btn, go: () => { const L = c.lines[c.li || 0]; c.li = ((c.li || 0) + 1) % c.lines.length; animalCry(o, 1.2, false); if (o.k === 'cat' && petCat(o)) return; say(c.name, L); } }; }
   }
   for (const sp of SPOTS) { if (sp.when && !sp.when()) continue; const [x, y, r] = sp.near(); if (dist(P.x, P.y, x, y) < r) return { key: 'spot:' + sp.id, btn: sp.btn, go: () => sp.go() }; }
   for (const p of zones) if (P.x > p.z.x0 && P.x < p.z.x1 && P.y > p.z.y0 && P.y < p.z.y1 + 4) return { key: 'zone:' + p.id, btn: p.btn || 'Visit ' + p.name.toLowerCase(), go: () => visitPlace(p) };
@@ -1389,6 +1424,7 @@ function init() {
   if (TS.round !== roundNow() || Q.has('tasks')) newRound(roundNow());
   flowers.forEach(f => f.hidden = TS.picked.includes(f.i));
   for (const [c, r] of [[11, 64.5], [10, 65], [12, 65.5], [9.5, 64], [13, 64.5], [11, 66]]) if (!blocked(c * T, r * T)) { DIG.x = c * T; DIG.y = r * T; break; }
+  $('fishImg').src = iconURL('i_fish'); setFish(fishN);
   renderTasks(); tickTasks();
   $('load').remove();
   if (!Q.has('nointro') && !Q.has('full') && !startAt) say('Welcome to Meadowbrook', 'Drag anywhere (or use the arrow keys) to walk. Your three village tasks are top left, and a gold ! shows where to go. New tasks arrive every 15 minutes. Tap the button that pops up to visit, talk or help.');
