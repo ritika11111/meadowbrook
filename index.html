@@ -88,10 +88,19 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rou
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;font-weight:700;margin-top:8px;color:#6e5236}
 .legend span{display:flex;align-items:center;gap:5px}.legend span::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px #4a3523}
 .legend .lt::before{border-radius:2px;transform:rotate(45deg)}
+#inside{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 45%,rgba(60,44,28,.9),rgba(20,28,17,.96));cursor:pointer;animation:fadein .35s ease-out;outline:none}
+@keyframes fadein{from{opacity:0}}
+.inbox{width:min(340px,100%);text-align:center;color:var(--brown);padding:2px 4px 4px;animation:rise .35s ease-out}
+#inImg{display:block;margin:0 auto 8px;max-width:100%;max-height:min(220px,32vh);width:auto;height:auto;image-rendering:pixelated}
+.inbox h2{margin:0 0 4px;font-size:20px}.inbox p{margin:0;font-size:16px}
+.inbar{height:6px;margin:12px 6px 2px;border-radius:3px;background:#e3cf9c;overflow:hidden}
+.inbar i{display:block;height:100%;width:0;background:#6a9a4a;animation:fill linear forwards}
+@keyframes fill{to{width:100%}}
+.inbox .more{display:block;font-size:13px;font-weight:700;color:#946b43;margin-top:6px}
 #fade{position:absolute;inset:0;background:#1b2a18;opacity:0;pointer-events:none;transition:opacity .24s}
 #load{position:absolute;inset:0;display:grid;place-items:center;background:#2c4528;color:var(--ink);font-weight:700}
 .full .about,.full .hud,.full #act,.full #tasks{display:none!important}.full .wrap{padding:0}.full #shell{width:100vw;height:100vh;border-radius:0;box-shadow:none}
-@media (prefers-reduced-motion:reduce){#act,#dlg,#toast{animation:none}#fade{transition:none}}
+@media (prefers-reduced-motion:reduce){#act,#dlg,#toast,#inside,.inbox{animation:none}#fade{transition:none}}
 </style>
 </head>
 <body>
@@ -131,6 +140,9 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rou
         <div class="legend"><span style="--c:#c8553d">Not visited</span><span style="--c:#4f8fad">Visited</span><span class="lt" style="--c:#f2c14e">Task</span><span style="--c:#fff">You</span></div>
         <div id="plist"></div>
       </div>
+    </div>
+    <div id="inside" hidden tabindex="-1" role="dialog" aria-live="polite" aria-labelledby="inT">
+      <div class="inbox panel"><canvas id="inImg" aria-hidden="true"></canvas><h2 id="inT"></h2><p id="inP"></p><div class="inbar"><i id="inBar"></i></div><span class="more">Tap to step outside</span></div>
     </div>
     <div id="fade"></div>
     <div id="load">Loading Meadowbrook…</div>
@@ -812,11 +824,44 @@ function say(title, text, stamp, sub) {
 }
 function closeDlg() { dlg.hidden = true; modal = null; near = null; }
 function interact() {
+  if (modal === 'inside') return insideLeave && insideLeave();
   if (modal === 'dlg') return closeDlg();
   if (modal || !near) return;
   near.go();
 }
+let insideLeave = null;
+function goInside(p, done) {
+  const sc = INSIDE[p.id], el = $('inside'), DUR = 4.6;
+  modal = 'inside'; act.hidden = true; stopStick();
+  $('inT').textContent = p.name; $('inP').textContent = sc[0];
+  const c = sprCanvas(p.k), im = $('inImg'); im.width = c.width; im.height = c.height; const ix = im.getContext('2d'); ix.clearRect(0, 0, c.width, c.height); ix.drawImage(c, 0, 0);
+  const bar = $('inBar'), nb = bar.cloneNode(true); nb.style.animationDuration = DUR + 's'; bar.replaceWith(nb);
+  el.hidden = false; el.focus({ preventScroll: true });
+  if (live()) {
+    const a = SND.ctx, now = a.currentTime;
+    SND.music.gain.cancelScheduledValues(now); SND.music.gain.setTargetAtTime(MUSIC_VOL * .25, now, .3); SND.amb.gain.setTargetAtTime(.15, now, .3);
+    tick(SND.sfx, now, .25, 700); creak(SND.sfx, now + .02, .35, .1, 110);
+    sc[1](SND.inside, now + .35);
+  }
+  let tm;
+  const leave = () => {
+    if (modal !== 'inside') return;
+    clearTimeout(tm); insideLeave = null; el.hidden = true; modal = null; near = null;
+    if (SND.ctx && SND.inside) {
+      const a = SND.ctx, now = a.currentTime, old = SND.inside;
+      old.gain.setTargetAtTime(0, now, .12); setTimeout(() => old.disconnect(), 900); newInside();
+      SND.music.gain.setTargetAtTime(MUSIC_VOL, now, .8); SND.amb.gain.setTargetAtTime(1, now, .5);
+      if (live()) tick(SND.sfx, now, .2, 700);
+    }
+    done();
+  };
+  tm = setTimeout(leave, DUR * 1000); el.onclick = leave; insideLeave = leave;
+}
 function visitPlace(p) {
+  if (INSIDE[p.id] && modal !== 'inside') return goInside(p, () => visitPlace2(p));
+  visitPlace2(p);
+}
+function visitPlace2(p) {
   let stamp = '';
   if (p.counted && !visited.includes(p.id)) {
     visited.push(p.id); setCount();
@@ -870,36 +915,61 @@ addEventListener('keydown', e => {
   if (e.key === 'm' || e.key === 'M') modal === 'map' ? closeMap() : openMap();
   if (e.key === 't' || e.key === 'T') $('tasksHead').click();
   if (e.key === 'n' || e.key === 'N') setSound(!SND.on);
-  if (e.key === 'Escape') { if (modal === 'map') closeMap(); else if (modal === 'dlg') closeDlg(); }
+  if (e.key === 'Escape') { if (modal === 'inside') insideLeave && insideLeave(); else if (modal === 'map') closeMap(); else if (modal === 'dlg') closeDlg(); }
 });
 addEventListener('keyup', e => { if (KM[e.key]) keys[KM[e.key]] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; stopStick(); });
 
 /* ---------- sound: everything is synthesised with Web Audio, no files ---------- */
-const SND = { ctx: null, on: true, music: null, sfx: null, verb: null, buzz: null, nextBar: 0, bar: 0, mel: 2, birdT: 4, idleT: 6, cd: {} };
+const SND = { ctx: null, on: true, music: null, sfx: null, verb: null, amb: null, buzz: null, water: null, wind: null, inside: null, nb: null, bb: null, nextBar: 0, bar: 0, mel: 4, birdT: 4, idleT: 6, cd: {} };
 try { SND.on = localStorage.getItem('meadowbrook-sound') !== 'off'; } catch (e) {}
 const live = () => SND.ctx && SND.ctx.state === 'running';
 const NOTE = m => 440 * Math.pow(2, (m - 69) / 12);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const MUSIC_VOL = .6;
+function loopSrc(buf) { const s = SND.ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.start(0, Math.random() * buf.duration); return s; }
+function lfoTo(param, f, depth) { const a = SND.ctx, l = a.createOscillator(), g = a.createGain(); l.frequency.value = f; g.gain.value = depth; l.connect(g); g.connect(param); l.start(); return l; }
+function filt(type, f, q = 1) { const x = SND.ctx.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = q; return x; }
+function chain(...n) { for (let i = 0; i < n.length - 1; i++) n[i].connect(n[i + 1]); return n[n.length - 1]; }
+function gainN(v) { const g = SND.ctx.createGain(); g.gain.value = v; return g; }
+function newInside() { const g = gainN(1); g.connect(SND.sfx); const v = gainN(.6); g.connect(v); v.connect(SND.verb); SND.inside = g; }
 function audioInit() {
   if (SND.ctx) { if (SND.on && !document.hidden && SND.ctx.state !== 'running') SND.ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-  const a = SND.ctx = new AC();
-  const len = Math.floor(a.sampleRate * 2.6), ir = a.createBuffer(2, len, a.sampleRate);
-  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+  const a = SND.ctx = new AC(), sr = a.sampleRate;
+  // a warm room reverb: decaying noise with the highs rolled off over time
+  const len = Math.floor(sr * 2.8), ir = a.createBuffer(2, len, sr);
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < len; i++) { const k = i / len, c = .25 + .7 * k; lp += (Math.random() * 2 - 1 - lp) * (1 - c); d[i] = lp * Math.pow(1 - k, 2.6); } }
   SND.verb = a.createConvolver(); SND.verb.buffer = ir;
-  const wet = a.createGain(); wet.gain.value = .5; SND.verb.connect(wet); wet.connect(a.destination);
-  SND.music = a.createGain(); SND.music.gain.setValueAtTime(0, a.currentTime); SND.music.gain.linearRampToValueAtTime(.3, a.currentTime + 5);
-  SND.music.connect(a.destination); SND.music.connect(SND.verb);
-  SND.sfx = a.createGain(); SND.sfx.gain.value = .75; SND.sfx.connect(a.destination);
-  const sv = a.createGain(); sv.gain.value = .22; SND.sfx.connect(sv); sv.connect(SND.verb);
-  // bee buzz: two detuned saws, fluttered, faded in near the hives
-  const bf = a.createBiquadFilter(); bf.type = 'bandpass'; bf.frequency.value = 520; bf.Q.value = 1.2;
-  const trem = a.createGain(), lfo = a.createOscillator(), lg = a.createGain();
-  lfo.frequency.value = 19; lg.gain.value = .35; trem.gain.value = .65; lfo.connect(lg); lg.connect(trem.gain); lfo.start();
-  SND.buzz = a.createGain(); SND.buzz.gain.value = 0;
-  [208, 213, 417].forEach((f, i) => { const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const g = a.createGain(); g.gain.value = i < 2 ? .5 : .15; o.connect(g); g.connect(bf); o.start(); });
-  bf.connect(trem); trem.connect(SND.buzz); SND.buzz.connect(SND.sfx);
+  chain(SND.verb, gainN(.55), a.destination);
+  SND.nb = a.createBuffer(1, sr * 2, sr); { const d = SND.nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  SND.bb = a.createBuffer(1, sr * 4, sr); { const d = SND.bb.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = (l + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = l * 3.5; } }
+  SND.music = a.createGain(); SND.music.gain.setValueAtTime(0, a.currentTime); SND.music.gain.linearRampToValueAtTime(MUSIC_VOL, a.currentTime + 5);
+  SND.music.connect(a.destination); chain(SND.music, gainN(.7), SND.verb);
+  SND.sfx = gainN(.8); SND.sfx.connect(a.destination); chain(SND.sfx, gainN(.2), SND.verb);
+  SND.amb = gainN(1); SND.amb.connect(SND.sfx);
+  // bees: a little swarm, each wingbeat drifting in pitch and loudness on its own
+  SND.buzz = gainN(0);
+  const bbp = filt('bandpass', 620, .8);
+  for (let i = 0; i < 5; i++) {
+    const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 200 + i * 10 + Math.random() * 8;
+    lfoTo(o.frequency, .15 + Math.random() * .6, 5 + Math.random() * 8);
+    const g = gainN(.25); lfoTo(g.gain, .3 + Math.random() * 1.2, .18);
+    chain(o, g, bbp); o.start();
+  }
+  chain(bbp, filt('lowpass', 2400), SND.buzz, SND.amb);
+  // water: a deep rush plus a sparkly ripple that comes and goes
+  SND.water = gainN(0);
+  chain(loopSrc(SND.bb), filt('bandpass', 420, .7), SND.water);
+  const spark = gainN(.08); lfoTo(spark.gain, .37, .06); chain(loopSrc(SND.nb), filt('bandpass', 1900, 1.4), spark, SND.water);
+  SND.water.connect(SND.amb);
+  // wind in the trees, swelling very slowly
+  SND.wind = gainN(0);
+  const ws = gainN(.6); lfoTo(ws.gain, .05, .45);
+  const wf = filt('bandpass', 500, .6); lfoTo(wf.frequency, .09, 220);
+  chain(loopSrc(SND.nb), wf, ws, SND.wind, SND.amb);
+  SND.wind.gain.setValueAtTime(0, a.currentTime); SND.wind.gain.linearRampToValueAtTime(.05, a.currentTime + 6);
+  newInside();
   SND.nextBar = a.currentTime + .4;
   setInterval(schedMusic, 150);
   if (!SND.on) a.suspend();
@@ -914,75 +984,182 @@ function setSound(on, boot) {
 document.addEventListener('visibilitychange', () => { if (!SND.ctx) return; if (document.hidden) SND.ctx.suspend(); else if (SND.on) SND.ctx.resume(); });
 addEventListener('pointerdown', audioInit, true); addEventListener('keydown', audioInit, true);
 
-/* building blocks */
+/* building blocks (times in arrays are seconds after t) */
 function out(v, pan) {
-  const a = SND.ctx, g = a.createGain(); g.gain.value = v;
-  if (a.createStereoPanner) { const p = a.createStereoPanner(); p.pan.value = clamp(pan || 0, -.75, .75); g.connect(p); p.connect(SND.sfx); } else g.connect(SND.sfx);
+  const a = SND.ctx, g = gainN(v);
+  if (a.createStereoPanner) { const p = a.createStereoPanner(); p.pan.value = clamp(pan || 0, -.75, .75); chain(g, p, SND.sfx); } else g.connect(SND.sfx);
   return g;
 }
 function at3(x, y, base = 1) { // volume and pan for a sound coming from a spot in the world
   const d = dist(P.x, P.y, x, y), v = base * Math.pow(clamp(1 - d / 460, 0, 1), 1.4);
   return v < .03 ? null : out(v, (x - P.x) / 240);
 }
-function ramp(par, pts) { par.setValueAtTime(pts[0][1], pts[0][0]); for (let i = 1; i < pts.length; i++) par.linearRampToValueAtTime(pts[i][1], pts[i][0]); }
-function tone(dest, type, t, dur, freq, gain, filt) {
-  const a = SND.ctx, o = a.createOscillator(), g = a.createGain(); o.type = type;
-  Array.isArray(freq) ? ramp(o.frequency, freq) : o.frequency.setValueAtTime(freq, t);
-  Array.isArray(gain) ? ramp(g.gain, gain) : (g.gain.setValueAtTime(.0001, t), g.gain.linearRampToValueAtTime(gain, t + .01), g.gain.exponentialRampToValueAtTime(.0001, t + dur));
-  let node = o;
-  if (filt) { const f = a.createBiquadFilter(); f.type = filt.type || 'lowpass'; f.Q.value = filt.q || 1; Array.isArray(filt.f) ? ramp(f.frequency, filt.f) : f.frequency.setValueAtTime(filt.f, t); o.connect(f); node = f; }
-  node.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + .05);
-  return o;
+function ramp(par, pts, t = 0) { par.setValueAtTime(pts[0][1], t + pts[0][0]); for (let i = 1; i < pts.length; i++) par.linearRampToValueAtTime(pts[i][1], t + pts[i][0]); }
+function tone(o, type, t, dur, f, v) { // f: number or [[dt, hz]...]; v: peak (quick pluck) or [[dt, gain]...]
+  const a = SND.ctx, s = a.createOscillator(), g = a.createGain(); s.type = type;
+  Array.isArray(f) ? ramp(s.frequency, f, t) : s.frequency.setValueAtTime(f, t);
+  if (Array.isArray(v)) ramp(g.gain, v, t); else { g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur); }
+  chain(s, g, o); s.start(t); s.stop(t + dur + .05); return s;
 }
-function noise(dest, t, dur, gain, f) {
-  const a = SND.ctx, n = Math.floor(a.sampleRate * dur), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0);
-  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-  const s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; fl.type = 'lowpass'; fl.frequency.value = f;
-  g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(fl); fl.connect(g); g.connect(dest); s.start(t);
+function hiss(o, t, dur, v, f, type = 'bandpass', q = 1, env) { // filtered white noise
+  const a = SND.ctx, s = a.createBufferSource(), fl = filt(type, 1000, q), g = a.createGain();
+  s.buffer = SND.nb; s.loop = true;
+  Array.isArray(f) ? ramp(fl.frequency, f, t) : fl.frequency.setValueAtTime(f, t);
+  if (env) ramp(g.gain, env.map(([d, x]) => [d, x * v]), t); else { g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur); }
+  chain(s, fl, g, o); s.start(t, Math.random()); s.stop(t + dur + .05);
 }
-
-/* voices */
-const SFX = {
-  meow(o, t) {
-    const p = .9 + Math.random() * .25, f = x => x * p;
-    tone(o, 'sawtooth', t, .62, [[t, f(560)], [t + .18, f(820)], [t + .6, f(520)]], [[t, 0], [t + .06, .9], [t + .4, .75], [t + .62, 0]], { type: 'bandpass', q: 3, f: [[t, 900], [t + .22, 2300], [t + .6, 850]] });
-  },
-  moo(o, t) {
-    const v = tone(o, 'sawtooth', t, 1.45, [[t, 128], [t + .3, 122], [t + 1.4, 100]], [[t, 0], [t + .18, .8], [t + 1.1, .7], [t + 1.45, 0]], { q: 5, f: [[t, 260], [t + .4, 820], [t + 1.4, 330]] });
-    const l = SND.ctx.createOscillator(), lg = SND.ctx.createGain(); l.frequency.value = 5.5; lg.gain.value = 3; l.connect(lg); lg.connect(v.frequency); l.start(t); l.stop(t + 1.5);
-  },
-  bok(o, t) {
-    [[0, 1], [.15, 1], [.34, 1.3]].forEach(([dt, k]) => tone(o, 'square', t + dt, .11, [[t + dt, 760 * k], [t + dt + .1, 430 * k]], .35, { type: 'bandpass', q: 2, f: 1300 }));
-  },
-  woof(o, t, small) {
-    const k = small ? 1.45 : 1;
-    [0, .24].forEach(dt => { tone(o, 'sawtooth', t + dt, .17, [[t + dt, 330 * k], [t + dt + .16, 150 * k]], .55, { f: 900 * k, q: 2 }); noise(o, t + dt, .12, .25, 1400 * k); });
-  },
-  chirp(o, t) {
-    const n = 2 + Math.floor(Math.random() * 3), b = 2600 + Math.random() * 900;
-    for (let i = 0; i < n; i++) { const s = t + i * (.13 + Math.random() * .05); tone(o, 'sine', s, .1, [[s, b], [s + .04, b * 1.45], [s + .1, b * 1.1]], .35); }
-  },
-  chime(o, t) { [72, 76, 79, 84].forEach((m, i) => pluck(o, t + i * .09, NOTE(m), .22)); },
-};
-function babble(o, t, n, text) { // villagers speak in little pitched blips, one per syllable
-  const base = n.vp || (n.vp = ({ v1: 150, v2: 215, v3: 290 })[n.b] * (.88 + ([...n.id].reduce((s, ch) => s + ch.charCodeAt(0), 0) % 7) * .04));
-  const syl = clamp((text.match(/[aeiouy]+/gi) || []).length, 1, 7);
-  const VOW = [650, 900, 1200, 1600];
-  for (let i = 0; i < syl; i++) {
-    const last = i === syl - 1, d = .09 + Math.random() * .04, f = base * (1 + (Math.random() - .35) * .28) * (last ? 1.12 : 1);
-    const fr = last ? [[t, f], [t + d, f * .9]] : f;
-    tone(o, 'square', t, d + .03, fr, [[t, 0], [t + .012, .45], [t + d, .35], [t + d + .03, 0]], { type: 'bandpass', q: 2.5, f: VOW[Math.floor(Math.random() * 4)] });
-    tone(o, 'triangle', t, d + .03, fr, [[t, 0], [t + .012, .3], [t + d, .25], [t + d + .03, 0]]);
-    t += d + .035;
+function rumble(o, t, dur, v, f = 600, type = 'lowpass', q = 1, fade = .4) { // brown noise bed
+  const a = SND.ctx, s = a.createBufferSource(), g = a.createGain(); s.buffer = SND.bb; s.loop = true;
+  ramp(g.gain, [[0, 0], [fade, v], [dur - fade, v], [dur, 0]], t);
+  chain(s, filt(type, f, q), g, o); s.start(t, Math.random() * 3); s.stop(t + dur + .05);
+}
+// a voice: buzzy source + breath, shaped by three vowel formants, with vibrato and roughness
+function voice(o, t, p) {
+  const a = SND.ctx, end = t + p.dur;
+  const src = a.createOscillator(); src.type = p.wave || 'sawtooth'; ramp(src.frequency, p.f0, t);
+  const stops = [src];
+  if (p.vib) { const l = a.createOscillator(), lg = gainN(p.vib[1]); l.frequency.value = p.vib[0]; chain(l, lg, src.frequency); stops.push(l); }
+  if (p.jit) { const j = a.createBufferSource(); j.buffer = SND.nb; j.loop = true; chain(j, filt('lowpass', 35), gainN(p.jit * 6), src.frequency); stops.push(j); }
+  const mix = gainN(1); src.connect(mix);
+  if (p.breath) { const n = a.createBufferSource(); n.buffer = SND.nb; n.loop = true; chain(n, gainN(p.breath), mix); stops.push(n); }
+  const env = a.createGain(); ramp(env.gain, p.gain, t); env.connect(o);
+  const Q = p.q || [5, 8, 10], FG = [1, .55, .28];
+  for (let k = 0; k < 3; k++) {
+    const bp = filt('bandpass', 1000, Q[k]); ramp(bp.frequency, p.form.map(([d, F]) => [d, F[k]]), t);
+    chain(mix, bp, gainN(FG[k] * (p.boost || 4)), env);
+  }
+  stops.forEach(s => { s.start(t, s.buffer ? Math.random() : undefined); s.stop(end + .05); });
+}
+function partials(o, t, f, v, list, dec) {
+  for (const [r, amp, dm] of list) {
+    const s = SND.ctx.createOscillator(), g = SND.ctx.createGain(); s.frequency.value = f * r;
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v * amp, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + dec * dm);
+    chain(s, g, o); s.start(t); s.stop(t + dec * dm + .05);
   }
 }
-function pluck(dest, t, f, v) {
-  tone(dest, 'sine', t, 1.8, f, [[t, 0], [t + .012, v], [t + 1.8, 0]]);
-  tone(dest, 'sine', t, .6, f * 2, [[t, 0], [t + .008, v * .25], [t + .6, 0]]);
+const BELL = [[.5, .5, 1], [1, 1, .8], [1.19, .45, .6], [1.5, .3, .5], [2, .35, .4], [2.51, .15, .3], [2.99, .12, .22], [4.1, .08, .14]];
+function bell(o, t, f, v, dec = 4) { partials(o, t, f, v, BELL, dec); hiss(o, t, .03, v * .25, Math.min(8000, f * 3), 'bandpass', 2); }
+function clang(o, t, f, v) { partials(o, t, f, v, [[1, 1, 1], [2.76, .6, .6], [5.4, .4, .35], [8.93, .25, .2]], .9); hiss(o, t, .05, v * .7, 2800, 'highpass'); }
+function glass(o, t, f, v) { partials(o, t, f, v, [[1, 1, 1], [2.32, .5, .6], [3.9, .3, .4]], .5); }
+function tick(o, t, v, f = 3200) { hiss(o, t, .015, v, f, 'bandpass', 5); }
+function crackle(o, t, dur, v) {
+  rumble(o, t, dur, v * .5, 220);
+  for (let i = 0; i < dur * 20; i++) hiss(o, t + Math.random() * dur, .006 + Math.random() * .02, v * (.15 + Math.random() * .85), 1200 + Math.random() * 3500, 'bandpass', 1.5);
+}
+function plinks(o, t, dur, v, lo = 500, hi = 900, rate = 8) { // water drops and bubbles
+  for (let i = 0; i < dur * rate; i++) { const s = t + Math.random() * dur, f = lo + Math.random() * (hi - lo); tone(o, 'sine', s, .07, [[0, f], [.05, f * 2.1]], v * (.3 + Math.random() * .7)); }
+}
+function whoosh(o, t, dur, v, f0 = 300, f1 = 1100) { hiss(o, t, dur, v, [[0, f0], [dur * .5, f1], [dur, f0]], 'bandpass', 1.2, [[0, 0], [dur * .5, 1], [dur, 0]]); }
+function creak(o, t, dur, v, f = 70) {
+  const s = SND.ctx.createOscillator(); s.type = 'sawtooth'; ramp(s.frequency, [[0, f], [dur * .3, f * 1.5], [dur * .7, f * .9], [dur, f * 1.2]], t);
+  const g = SND.ctx.createGain(); ramp(g.gain, [[0, 0], [.05, v], [dur - .05, v * .8], [dur, 0]], t);
+  chain(s, filt('bandpass', 1100, 7), g, o); s.start(t); s.stop(t + dur + .05);
+}
+function purr(o, t, dur, v) {
+  const a = SND.ctx, s = a.createBufferSource(); s.buffer = SND.nb; s.loop = true;
+  const am = gainN(0), l = a.createOscillator(); l.frequency.value = 24; chain(l, gainN(1), am.gain);
+  const env = a.createGain(); ramp(env.gain, [[0, 0], [.4, v], [dur - .4, v], [dur, 0]], t);
+  chain(s, filt('lowpass', 280), am, env, o); s.start(t); s.stop(t + dur); l.start(t); l.stop(t + dur);
+}
+function wave(o, t, len, v) { hiss(o, t, len, v, [[0, 400], [len * .4, 1400], [len, 300]], 'lowpass', .7, [[0, 0], [len * .35, 1], [len, 0]]); }
+function clop(o, t, v) { tone(o, 'sine', t, .06, [[0, 900], [.05, 500]], v); hiss(o, t, .03, v * .6, 1500, 'bandpass', 3); }
+
+/* voices */
+const VF = { a: [800, 1200, 2600], e: [500, 1800, 2500], i: [320, 2200, 2900], o: [520, 900, 2400], u: [360, 850, 2300] };
+const SFX = {
+  meow(o, t) {
+    const p = .9 + Math.random() * .25;
+    voice(o, t, { dur: .8, f0: [[0, 540 * p], [.14, 720 * p], [.32, 780 * p], [.58, 600 * p], [.8, 470 * p]],
+      form: [[0, [400, 2300, 3300]], [.22, [880, 1750, 3100]], [.5, [760, 1300, 3000]], [.8, [420, 900, 2800]]],
+      gain: [[0, 0], [.07, .8], [.38, .9], [.62, .55], [.8, 0]], breath: .25, vib: [6, 9], jit: 4, q: [3, 4, 6], boost: 1.1 });
+  },
+  moo(o, t) {
+    const p = .92 + Math.random() * .12;
+    voice(o, t, { dur: 1.8, f0: [[0, 92 * p], [.18, 140 * p], [.55, 134 * p], [1.35, 112 * p], [1.8, 92 * p]],
+      form: [[0, [250, 700, 2200]], [.3, [320, 820, 2300]], [.6, [620, 1060, 2450]], [1.35, [560, 960, 2400]], [1.8, [300, 700, 2300]]],
+      gain: [[0, 0], [.15, .55], [.45, 1], [1.4, .85], [1.8, 0]], breath: .07, vib: [4.5, 2.5], jit: 3, boost: 2.3 });
+    rumble(o, t, 1.8, .06, 160);
+  },
+  bok(o, t) {
+    let x = t; const n = 2 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) {
+      voice(o, x, { dur: .08, f0: [[0, 340], [.08, 280]], form: [[0, [520, 1400, 2600]], [.08, [660, 1500, 2600]]], gain: [[0, 0], [.008, 1], [.05, .5], [.08, 0]], breath: .3, jit: 8, boost: 1.5 });
+      x += .12 + Math.random() * .08;
+    }
+    if (Math.random() < .5) voice(o, x + .05, { dur: .34, f0: [[0, 480], [.07, 790], [.34, 640]], form: [[0, [700, 1600, 2800]], [.34, [820, 1400, 2700]]], gain: [[0, 0], [.03, .9], [.25, .7], [.34, 0]], breath: .3, jit: 25, boost: 1.5 });
+  },
+  woof(o, t, small) {
+    const k = small ? 1.6 : 1;
+    [0, .27].forEach(dt => voice(o, t + dt, { dur: .17, f0: [[0, 420 * k], [.03, 530 * k], [.16, 330 * k]], form: [[0, [620 * k, 1500 * k, 2700]], [.16, [500 * k, 1250 * k, 2600]]],
+      gain: [[0, 0], [.012, 1], [.08, .6], [.17, 0]], breath: .8, jit: 30, boost: 1.9 }));
+  },
+  rooster(o, t) {
+    voice(o, t, { dur: 1.4, f0: [[0, 480], [.12, 690], [.2, 560], [.32, 740], [.9, 800], [1.4, 520]],
+      form: [[0, [600, 1500, 2800]], [.3, [820, 1300, 2700]], [.9, [700, 1100, 2600]], [1.4, [500, 900, 2500]]],
+      gain: [[0, 0], [.05, .8], [.18, .5], [.3, .9], [1.1, .8], [1.4, 0]], breath: .3, jit: 22, vib: [7, 12], boost: 1.3 });
+  },
+  gull(o, t) {
+    voice(o, t, { dur: .4, f0: [[0, 1100], [.08, 1550], [.4, 950]], form: [[0, [950, 1900, 3300]], [.4, [700, 1400, 3000]]],
+      gain: [[0, 0], [.03, .8], [.25, .6], [.4, 0]], breath: .35, jit: 35, q: [3, 4, 6], boost: 2.5 });
+  },
+  chirp(o, t) {
+    const r = Math.random();
+    if (r < .4) { // trill
+      const f = 3800 + Math.random() * 1400, n = 7 + Math.floor(Math.random() * 7);
+      for (let i = 0; i < n; i++) tone(o, 'sine', t + i * .062, .05, [[0, f * 1.15], [.045, f * .9]], .35 * (1 - i / n * .5));
+    } else if (r < .75) { // two-note whistle, fee-bee
+      const f = 2900 + Math.random() * 600;
+      tone(o, 'sine', t, .2, [[0, f], [.18, f * 1.04]], [[0, 0], [.03, .35], [.16, .3], [.2, 0]]);
+      tone(o, 'sine', t + .28, .3, [[0, f * .82], [.28, f * .78]], [[0, 0], [.03, .3], [.24, .25], [.3, 0]]);
+    } else { // warble
+      const s = SND.ctx.createOscillator(), g = SND.ctx.createGain(), d = .7 + Math.random() * .4;
+      let x = 0; s.frequency.setValueAtTime(3200, t); while (x < d) { s.frequency.setTargetAtTime(2400 + Math.random() * 2400, t + x, .012); x += .045; }
+      ramp(g.gain, [[0, 0], [.05, .22], [d - .1, .18], [d, 0]], t); chain(s, g, o); s.start(t); s.stop(t + d + .05);
+    }
+  },
+  chime(o, t) { [76, 79, 84, 88].forEach((m, i) => bell(o, t + i * .1, NOTE(m), .12, 1.6)); },
+};
+function syllables(o, t, base, list, v) {
+  list.forEach((s, i) => {
+    const last = i === list.length - 1, d = .09 + Math.random() * .05, f = base * (1 + (Math.random() - .4) * .2) * (last ? 1.1 : 1), F = VF[s.v];
+    if (s.c) hiss(o, t, .04, v * .1, 4200, 'highpass', .7);
+    const x = t + (s.c ? .015 : 0);
+    voice(o, x, { dur: d + .04, f0: [[0, f * 1.04], [d, last ? f * .85 : f * .97]], form: [[0, F], [d + .04, F]], gain: [[0, 0], [.02, v], [d, v * .8], [d + .04, 0]], breath: .14, vib: [5.5, f * .012], jit: f * .006, boost: 3 });
+    t = x + d + .035;
+  });
+  return t;
+}
+function babble(o, t, n, text) { // villagers chatter in a little voice, following the vowels of what they say
+  const base = n.vp || (n.vp = ({ v1: 135, v2: 200, v3: 255 })[n.b] * (.88 + ([...n.id].reduce((s, ch) => s + ch.charCodeAt(0), 0) % 7) * .04));
+  const syl = (text.toLowerCase().match(/[^aeiouy]*[aeiouy]+/g) || ['a']).slice(0, 7).map(s => ({ v: (s.match(/[aeiou]/) || ['i'])[0], c: /[hsfcktpz]/.test(s) }));
+  syllables(o, t, base, syl, .55);
+}
+const randSyl = n => Array.from({ length: n }, () => ({ v: 'aeiou'[Math.floor(Math.random() * 5)], c: Math.random() < .5 }));
+function crowd(o, t, dur, v, lo, hi, streams = 3) {
+  for (let k = 0; k < streams; k++) {
+    let x = t + Math.random() * .6; const b = lo + Math.random() * (hi - lo);
+    while (x < t + dur - .5) x = syllables(o, x, b * (.9 + Math.random() * .2), randSyl(1 + Math.floor(Math.random() * 4)), v) + .2 + Math.random() * .5;
+  }
 }
 
-/* calm background music: a slow four-chord loop, a soft pad, and a kalimba-like melody that wanders */
-const PROG = [[48, [60, 64, 67, 71]], [45, [57, 60, 64, 67]], [41, [57, 60, 65, 69]], [43, [59, 62, 67, 69]]];
+/* calm background music: a fingerpicked guitar over a soft string pad, with a wandering melody */
+const KS = {};
+function string(m) { // Karplus-Strong plucked string, made once per note
+  if (KS[m]) return KS[m];
+  const a = SND.ctx, sr = a.sampleRate, N = Math.round(sr / NOTE(m)), len = Math.floor(sr * 3.2), b = a.createBuffer(1, len, sr), d = b.getChannelData(0), ring = new Float32Array(N);
+  let lp = 0; for (let i = 0; i < N; i++) { lp += (Math.random() * 2 - 1 - lp) * .5; ring[i] = lp; }
+  const rho = m < 52 ? .9985 : m < 70 ? .997 : .995;
+  let p = 0, peak = 0;
+  for (let i = 0; i < len; i++) { const n = (p + 1) % N, v = ring[p]; d[i] = v; ring[p] = rho * .5 * (v + ring[n]); p = n; peak = Math.max(peak, Math.abs(v)); }
+  for (let i = 0; i < len; i++) d[i] = d[i] / peak * (i > len - 2000 ? (len - i) / 2000 : 1);
+  return KS[m] = b;
+}
+function pluck(o, t, m, v, bright = 3200) {
+  const s = SND.ctx.createBufferSource(); s.buffer = string(m); s.playbackRate.value = 1 + (Math.random() - .5) * .002;
+  chain(s, filt('lowpass', bright, .5), gainN(v), o); s.start(t);
+}
+const PROG = [[48, [55, 60, 64, 67, 71]], [45, [52, 57, 60, 64, 67]], [41, [53, 57, 60, 65, 69]], [43, [50, 55, 59, 62, 67]]];
+const PICK = [0, 2, 3, 2, 4, 2, 3, 1];
 const MEL = [67, 69, 72, 74, 76, 79, 81, 84], BEAT = 60 / 66;
 function schedMusic() {
   if (!live()) return;
@@ -990,21 +1167,52 @@ function schedMusic() {
   while (SND.nextBar < a.currentTime + 1.5) { playBar(SND.nextBar, SND.bar++); SND.nextBar += BEAT * 4; }
 }
 function playBar(t, i) {
-  const a = SND.ctx, [root, ch] = PROG[i % 4], L = BEAT * 4;
-  ch.forEach((m, k) => {
-    const o = a.createOscillator(), f = a.createBiquadFilter(), g = a.createGain();
-    o.type = 'triangle'; o.frequency.value = NOTE(m); o.detune.value = k % 2 ? -7 : 7; f.frequency.value = 1000;
-    ramp(g.gain, [[t, 0], [t + 1.5, .055], [t + L - .1, .05], [t + L + 1.3, 0]]);
-    o.connect(f); f.connect(g); g.connect(SND.music); o.start(t); o.stop(t + L + 1.4);
+  const a = SND.ctx, [root, ch] = PROG[i % 4], L = BEAT * 4, E = BEAT / 2, hum = () => (Math.random() - .5) * .025;
+  // soft strings: detuned saws, very gently filtered
+  ch.slice(1, 4).forEach((m, k) => {
+    [-6, 6].forEach(dt => {
+      const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = NOTE(m); o.detune.value = dt + k;
+      const g = a.createGain(); ramp(g.gain, [[0, 0], [1.6, .012], [L, .011], [L + 1.4, 0]], t);
+      chain(o, filt('lowpass', 900, .3), g, SND.music); o.start(t); o.stop(t + L + 1.5);
+    });
   });
-  tone(SND.music, 'sine', t, L, NOTE(root), [[t, 0], [t + .08, .16], [t + L, 0]]);
-  const quiet = i % 8 >= 6;
+  // fingerpicked guitar: bass on 1 and 3, chord tones in between
+  pluck(SND.music, t + hum(), root, .3, 1600);
+  pluck(SND.music, t + 2 * BEAT + hum(), root + (i % 2 ? 7 : 0), .22, 1600);
+  PICK.forEach((k, s) => { if (s % 4 === 0 || Math.random() < .12) return; pluck(SND.music, t + s * E + hum(), ch[k], .11 + Math.random() * .05); });
+  // melody: sparse, wandering, resting every few bars
+  const rest = i % 8 >= 6;
   for (let s = 0; s < 8; s++) {
-    if (Math.random() > (quiet ? .12 : s % 2 ? .25 : .5)) continue;
+    if (Math.random() > (rest ? .08 : s % 2 ? .18 : .38)) continue;
     SND.mel = clamp(SND.mel + Math.floor(Math.random() * 5) - 2, 0, MEL.length - 1);
-    pluck(SND.music, t + s * BEAT / 2 + Math.random() * .02, NOTE(MEL[SND.mel]), .13);
+    pluck(SND.music, t + s * E + hum(), MEL[SND.mel], .14, 4200);
   }
 }
+
+/* going inside: a few seconds of each place's own sounds */
+const INSIDE = {
+  home: ['The kettle starts to sing and Biscuit purrs on your chair.', (o, t) => { purr(o, t, 4.4, .9); for (let i = 0; i < 9; i++) tick(o, t + i * .5, .2, i % 2 ? 2100 : 2700); tone(o, 'sine', t + 1.2, 3, [[0, 1650], [1.5, 2250], [3, 2300]], [[0, 0], [1.2, .12], [2.6, .15], [3, 0]]); hiss(o, t + 1, 3.2, .1, 2300, 'bandpass', 6, [[0, 0], [1.5, .6], [2.8, 1], [3.2, 0]]); }],
+  greenhouse: ['Water drips from the vines onto the warm soil.', (o, t) => { hiss(o, t, 2.2, .18, 5000, 'highpass', .5, [[0, 0], [.3, 1], [1.9, 1], [2.2, 0]]); plinks(o, t, 4.4, .25, 900, 1700, 5); const g = gainN(.3); g.connect(o); SFX.chirp(g, t + 2.2); }],
+  barn: ['Daisy moos hello and the rooster shows off.', (o, t) => { SFX.moo(o, t + .2); SFX.rooster(o, t + 2.3); for (let i = 0; i < 6; i++) hiss(o, t + Math.random() * 4, .3, .12, 2500, 'bandpass', .8, [[0, 0], [.1, 1], [.3, 0]]); }],
+  windmill: ['The sails swoosh past and the millstones grind.', (o, t) => { rumble(o, t, 4.4, .5, 140); for (let i = 0; i < 5; i++) whoosh(o, t + i * .9, .8, .5, 250, 900); creak(o, t + .6, .9, .3, 60); creak(o, t + 2.7, 1, .28, 75); }],
+  church: ['The bells ring out across the whole valley.', (o, t) => { const F = [523, 466, 415, 349, 311]; for (let r = 0; r < 2; r++) F.forEach((f, k) => bell(o, t + r * 1.5 + k * .3, f, .22, 4.5)); bell(o, t + 3.2, 175, .35, 6); }],
+  banyan: ['The class counts the hanging roots out loud.', (o, t) => { crowd(o, t, 4.2, .25, 300, 430, 4); bell(o, t + 3.3, 1500, .1, 1.2); rumble(o, t, 4.4, .05, 900); }],
+  townhall: ['The big clock ticks, then chimes the hour. A little early.', (o, t) => { for (let i = 0; i < 4; i++) tick(o, t + i * .5, .2, i % 2 ? 1700 : 2300); [64, 60, 62, 55].forEach((m, k) => bell(o, t + 2 + k * .5, NOTE(m), .2, 2.5)); }],
+  market: ['Stallholders call out and the fountain splashes.', (o, t) => { crowd(o, t, 4.4, .25, 150, 280, 5); rumble(o, t, 4.4, .25, 2500, 'bandpass', .5); plinks(o, t, 4.4, .12, 700, 1400, 6); }],
+  school: ['You ring the bell. The children cheer!', (o, t) => { for (let i = 0; i < 10; i++) bell(o, t + i * .16, 1320, .12, 1); for (let k = 0; k < 6; k++) { const f = 380 + Math.random() * 200, x = t + 2 + Math.random() * .3; voice(o, x, { dur: 1, f0: [[0, f], [.3, f * 1.3], [1, f * 1.1]], form: [[0, VF.a], [.6, VF.a], [1, VF.e]], gain: [[0, 0], [.1, .14], [.7, .12], [1, 0]], breath: .3, jit: 8, boost: 3 }); } }],
+  treehouse: ['The treehouse sways gently in the breeze.', (o, t) => { rumble(o, t, 4.4, .25, 700, 'bandpass', .5); creak(o, t + .8, 1.1, .2, 55); creak(o, t + 2.8, .9, .15, 70); SFX.chirp(o, t + 1.6); SFX.chirp(o, t + 3.2); }],
+  bakery: ['The oven crackles and the timer dings. Fresh buns!', (o, t) => { crackle(o, t, 4.4, .5); [0, .35].forEach(d => bell(o, t + 2.9 + d, 2100, .22, 1.4)); }],
+  library: ['Pages turn. Somebody whispers shhh.', (o, t) => { for (let i = 0; i < 9; i++) tick(o, t + i * .5, .12, i % 2 ? 1800 : 2400); [.6, 1.6].forEach(d => hiss(o, t + d, .3, .45, [[0, 1500], [.3, 4500]], 'bandpass', .8, [[0, 0], [.08, 1], [.3, 0]])); hiss(o, t + 2.8, .9, .5, 2600, 'bandpass', 1.2, [[0, 0], [.15, 1], [.7, .8], [.9, 0]]); }],
+  store: ['The shop bell jingles as the door swings shut.', (o, t) => { for (let i = 0; i < 6; i++) bell(o, t + i * .07 + Math.random() * .02, 2400 + Math.random() * 300, .14, .9); creak(o, t + .5, .5, .25, 90); bell(o, t + 2.6, 2600, .25, .9); for (let i = 0; i < 6; i++) tick(o, t + 2.4 + i * .03, .3, 2000); }],
+  smith: ["Clang, clang! Bram's hammer rings on the anvil.", (o, t) => { crackle(o, t, 4.4, .2); [0, .55, 1.1, 2.2, 2.75, 3.3].forEach(d => clang(o, t + .2 + d, 820 + Math.random() * 20, .3)); whoosh(o, t + 1.6, .6, .3, 200, 500); }],
+  post: ["Thump, thump goes Wren's stamp on the letters.", (o, t) => { [.4, 1, 1.6, 2.2].forEach(d => { tone(o, 'sine', t + d, .15, [[0, 120], [.12, 50]], .6); tick(o, t + d, .2, 900); }); hiss(o, t + 2.8, .5, .2, [[0, 1500], [.5, 4000]], 'bandpass', .8, [[0, 0], [.1, 1], [.5, 0]]); bell(o, t + 3.6, 1800, .1, 1); }],
+  inn: ['Mugs clink by the crackling fire.', (o, t) => { crackle(o, t, 4.4, .22); crowd(o, t, 4.4, .25, 120, 230, 4); [1.2, 1.24, 3, 3.05].forEach(d => glass(o, t + d, 2200 + Math.random() * 400, .12)); }],
+  mill: ['The big wheel splashes round and round.', (o, t) => { rumble(o, t, 4.4, .45, 700, 'lowpass'); for (let i = 0; i < 5; i++) hiss(o, t + i * .85, .6, .3, 1800, 'bandpass', .7, [[0, 0], [.1, 1], [.6, 0]]); plinks(o, t, 4.4, .18, 500, 1000, 9); creak(o, t + 1.5, 1, .15, 50); }],
+  dock: ['Water laps at the jetty and the gulls call.', (o, t) => { for (let i = 0; i < 4; i++) wave(o, t + i * 1.1, 1.6, .3); SFX.gull(o, t + .8); SFX.gull(o, t + 1.3); SFX.gull(o, t + 3.1); creak(o, t + 2.2, .8, .12, 50); }],
+  lighthouse: ['The foghorn sounds out across the lake.', (o, t) => { for (let i = 0; i < 4; i++) wave(o, t + i * 1.1, 1.8, .3); [98, 147].forEach(f => { const s = SND.ctx.createOscillator(); s.type = 'sawtooth'; s.frequency.value = f; const g = SND.ctx.createGain(); ramp(g.gain, [[0, 0], [.4, .25], [2.2, .22], [2.8, 0]], t + .8); chain(s, filt('lowpass', 420, 1), g, o); s.start(t + .8); s.stop(t + 3.7); }); }],
+  shrine: ['A singing bowl hums. The wind chimes answer.', (o, t) => { partials(o, t + .1, 262, .3, [[1, 1, 1], [1.006, .8, 1], [2.71, .35, .6], [5.1, .15, .4]], 4.5); const W = [84, 86, 88, 91, 93, 96]; for (let i = 0; i < 8; i++) bell(o, t + 1.2 + Math.random() * 3, NOTE(W[Math.floor(Math.random() * W.length)]), .06, 1.6); rumble(o, t, 4.4, .15, 600, 'bandpass', .5); }],
+  arch: ['A cart clip-clops past on the road out of town.', (o, t) => { rumble(o, t, 4.4, .2, 500, 'bandpass', .5); for (let i = 0; i < 12; i++) clop(o, t + .4 + i * .3 + (i % 2) * .05, .25 * Math.sin(Math.PI * (i + 1) / 13)); SFX.chirp(o, t + 3); }],
+};
 
 /* speech bubbles and who makes which noise */
 const bubbles = [];
@@ -1053,9 +1261,12 @@ function soundTick(dt, t) {
   if (!live()) return;
   const now = SND.ctx.currentTime;
   let hd = 1e9; for (const h of hives) hd = Math.min(hd, dist(P.x, P.y, h.x + h.w / 2, h.base));
-  SND.buzz.gain.setTargetAtTime(.14 * Math.pow(clamp(1 - hd / 240, 0, 1), 2), now, .15);
+  SND.buzz.gain.setTargetAtTime(.16 * Math.pow(clamp(1 - hd / 240, 0, 1), 2), now, .15);
+  const lx = clamp(P.x, 60 * T, 76 * T), ly = clamp(P.y, 35 * T, 51 * T), mo = placeById.mill.ob;
+  const wd = Math.min(dist(P.x, P.y, lx, ly) + 40, dist(P.x, P.y, mo.x + mo.w * .8, mo.y + mo.h * .7));
+  SND.water.gain.setTargetAtTime(.3 * Math.pow(clamp(1 - wd / 360, 0, 1), 2), now, .3);
   SND.birdT -= dt;
-  if (SND.birdT <= 0) { SND.birdT = 5 + rand() * 9; SFX.chirp(out(.07 + rand() * .06, rand() * 1.4 - .7), now + .02); }
+  if (SND.birdT <= 0) { SND.birdT = 4 + rand() * 8; SFX.chirp(out(.06 + rand() * .07, rand() * 1.4 - .7), now + .02); }
 }
 function drawBubbles(c) {
   if (!bubbles.length) return;
@@ -1177,7 +1388,7 @@ function init() {
   if (!Q.has('nointro') && !Q.has('full') && !startAt) say('Welcome to Meadowbrook', 'Drag anywhere (or use the arrow keys) to walk. Your three village tasks are top left, and a gold ! shows where to go. New tasks arrive every 15 minutes. Tap the button that pops up to visit, talk or help.');
   requestAnimationFrame(frame);
 }
-if (Q.has('debug')) window.__mb = { P, get TS() { return TS; }, people, critters, placeById, peopleById, critterById, TZ, appleTrees, flowers, parts, get modal() { return modal; }, get near() { return near && near.btn; }, SND, bubbles };
+if (Q.has('debug')) window.__mb = { P, get TS() { return TS; }, people, critters, placeById, peopleById, critterById, TZ, appleTrees, flowers, parts, get modal() { return modal; }, get near() { return near && near.btn; }, SND, bubbles, SFX, INSIDE, babble, playBar, visitPlace };
 let loaded = 0; const names = Object.keys(ATL);
 names.forEach(n => { const im = new Image(); im.onload = () => { if (++loaded === names.length) init(); }; im.src = ATL[n]; img[n] = im; });
 }
