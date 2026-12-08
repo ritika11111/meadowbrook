@@ -1,0 +1,25 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "villages": {
+      "$vid": {
+        ".read": "$vid.matches(/^[a-z0-9-]{6,40}$/)",
+        "players": {
+          "$pid": {
+            ".write": "$pid.matches(/^[a-z0-9]{10,24}$/)",
+            ".validate": "newData.hasChildren(['n', 'x', 'y', 't']) && newData.child('n').isString() && newData.child('n').val().length <= 16 && newData.child('x').isNumber() && newData.child('y').isNumber() && newData.child('t').isNumber()"
+          }
+        },
+        "mail": {
+          "$to": {
+            "$mid": {
+              ".write": "$to.matches(/^[a-z0-9]{10,24}$/)",
+              ".validate": "newData.hasChildren(['from', 'fn', 'kind', 't']) && newData.child('fn').isString() && newData.child('fn').val().length <= 16 && newData.child('kind').isString() && newData.child('kind').val().length <= 10 && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 140))"
+            }
+          }
+        }
+      }
+    }
+  }
+}

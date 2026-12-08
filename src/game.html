@@ -32,7 +32,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rou
 .pill{background:rgba(58,41,27,.84);color:#f6ead0;border-radius:999px;padding:7px 13px;font-weight:700;font-size:14px;line-height:1.2;white-space:nowrap;box-shadow:0 2px 0 rgba(0,0,0,.25)}
 #where{overflow:hidden;text-overflow:ellipsis;margin-right:auto}
 #count{display:flex;align-items:center;gap:6px}
-#fishPill{display:flex;align-items:center;gap:4px}#fishPill img{width:20px;height:20px;image-rendering:pixelated;margin:-3px 0}
+#fishPill,#applePill{display:flex;align-items:center;gap:4px}#applePill img,#fishPill img{width:20px;height:20px;image-rendering:pixelated;margin:-3px 0}
 #count i{width:14px;height:14px;border-radius:50%;background:#e7b84a;box-shadow:inset 0 0 0 2px #b07a22;display:block}
 .wbtn{pointer-events:auto;appearance:none;background:none;border-style:solid;border-width:10px;border-color:transparent;border-image:var(--btn) 10 fill / 10px stretch;color:var(--brown);font:inherit;font-weight:800;font-size:15px;line-height:1.1;padding:3px 8px;min-height:44px;min-width:44px;cursor:pointer;image-rendering:pixelated}
 .wbtn:active,.wbtn.down{border-image-source:var(--btnd)}
@@ -89,6 +89,24 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rou
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;font-weight:700;margin-top:8px;color:#6e5236}
 .legend span{display:flex;align-items:center;gap:5px}.legend span::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px #4a3523}
 .legend .lt::before{border-radius:2px;transform:rotate(45deg)}
+#friends,#letterBox{position:absolute;inset:0;background:rgba(27,42,24,.78);overflow:auto;padding:calc(env(safe-area-inset-top) + 12px) 10px calc(env(safe-area-inset-bottom) + 12px);touch-action:pan-y;display:grid;align-items:center}
+#friendsBtn{font-size:14px;padding:3px 6px}
+.mapcard label{display:block;font-weight:800;margin:4px 0 6px}
+.mapcard input,.mapcard textarea{width:100%;font:inherit;font-size:16px;color:var(--brown);background:#fff8e4;border:2px solid #b88e5a;border-radius:8px;padding:8px 10px;margin-top:4px}
+.mapcard textarea{min-height:110px;resize:none}
+.mapcard h3{margin:14px 0 6px;font-size:16px}
+.swrow{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
+.sw{width:40px;height:40px;border-radius:50%;border:3px solid #fbf1d3;box-shadow:0 0 0 2px #946b43;cursor:pointer}
+.sw[aria-pressed=true]{box-shadow:0 0 0 3px #4a3523,0 0 0 6px #f2c14e}
+.linkrow{display:flex;gap:6px;align-items:center}.linkrow input{margin:0;font-size:14px}
+#frList{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}
+#frList li{display:flex;align-items:center;gap:8px;font-weight:700}#frList li::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--c,#946b43);box-shadow:0 0 0 2px #4a3523}
+#frList li.empty{font-weight:600;color:#7a5a3a}#frList li.empty::before{display:none}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#ltTo{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+#ltTo .to{min-height:40px;border:2px solid #b88e5a;border-radius:999px;background:#fbf1d3;color:var(--brown);font:inherit;font-weight:700;padding:4px 12px;cursor:pointer}
+#ltTo .to[aria-pressed=true]{background:#6a9a4a;border-color:#4d7a35;color:#fff}
+#tlist li.friend .tt{color:#2f6a3a}
 #fade{position:absolute;inset:0;background:#1b2a18;opacity:0;pointer-events:none;transition:opacity .24s}
 #load{position:absolute;inset:0;display:grid;place-items:center;background:#2c4528;color:var(--ink);font-weight:700}
 .full .about,.full .hud,.full #act,.full #tasks{display:none!important}.full .wrap{padding:0}.full #shell{width:100vw;height:100vh;border-radius:0;box-shadow:none}
@@ -115,6 +133,8 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rou
       <div class="pill" id="where">Meadowbrook</div>
       <div class="pill" id="count" title="Places visited"><i></i><span id="countN">0 / 21</span></div>
       <div class="pill" id="fishPill" title="Fish in your basket" hidden><img id="fishImg" alt="Fish"><span id="fishN">0</span></div>
+      <div class="pill" id="applePill" title="Apples in your basket" hidden><img id="appleImg" alt="Apples"><span id="appleN">0</span></div>
+      <button class="wbtn" id="friendsBtn" aria-label="Play with friends">Friends</button>
       <button class="wbtn" id="sndBtn" aria-label="Sound on, tap to mute" aria-pressed="true" title="Sound (N)">♪</button>
       <button class="wbtn" id="mapBtn" aria-label="Open the map">Map</button>
     </div>
@@ -133,6 +153,31 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rou
         <div class="mm"><canvas id="mm" width="512" height="448"></canvas><div id="pins"></div></div>
         <div class="legend"><span style="--c:#c8553d">Not visited</span><span style="--c:#4f8fad">Visited</span><span class="lt" style="--c:#f2c14e">Task</span><span style="--c:#fff">You</span></div>
         <div id="plist"></div>
+      </div>
+    </div>
+    <div id="friends" hidden role="dialog" aria-labelledby="frT">
+      <div class="mapcard panel">
+        <header><h2 id="frT">Play with friends</h2><button class="wbtn" id="frX">Close</button></header>
+        <div id="frSetup">
+          <p class="hint">Share one village with friends. You'll see each other walk around, trade apples and fish, send letters and go fishing together.</p>
+          <label for="frName">Your name</label><input id="frName" maxlength="12" autocomplete="nickname" placeholder="e.g. Ritika">
+          <label>Your outfit</label><div class="swrow" id="frCols"></div>
+          <button class="wbtn" id="frGo">Start a shared village</button>
+        </div>
+        <div id="frIn" hidden>
+          <p class="hint">Send this link to your friends. Anyone who opens it joins your village.</p>
+          <div class="linkrow"><input id="frLink" readonly aria-label="Invite link"><button class="wbtn" id="frCopy">Copy</button></div>
+          <h3>In the village</h3><ul id="frList"></ul>
+          <div class="btnrow"><button class="wbtn" id="frShare">Share link</button><button class="wbtn" id="frLeave">Leave village</button></div>
+        </div>
+      </div>
+    </div>
+    <div id="letterBox" hidden role="dialog" aria-labelledby="ltT">
+      <div class="mapcard panel">
+        <header><h2 id="ltT">Write a letter</h2><button class="wbtn" id="ltX">Cancel</button></header>
+        <div id="ltTo" aria-label="Send to"></div>
+        <textarea id="ltText" maxlength="140" placeholder="Dear friend…" aria-label="Your letter"></textarea>
+        <div class="btnrow"><button class="wbtn" id="ltSend">Send it</button></div>
       </div>
     </div>
     <div id="fade"></div>
@@ -519,6 +564,7 @@ function renderTasks() {
     if (t.item && !t.done) { const im = document.createElement('img'); im.src = iconURL(t.item); im.alt = 'Carrying'; im.title = 'Carrying'; li.appendChild(im); }
     list.appendChild(li);
   });
+  if (MP.ft) list.appendChild(friendTaskLi());
   $('tasksN').textContent = 'Tasks ' + TS.tasks.filter(t => t.done).length + ' / ' + TS.tasks.length;
 }
 let tmLast = '';
@@ -771,10 +817,11 @@ function draw(t) {
   const vis = [];
   for (const o of objs) if (o.x < cx + vw && o.x + o.w > cx && o.y < cy + vh && o.y + o.h > cy) vis.push(o);
   vis.push({ player: true, base: P.y });
+  if (MP.on) for (const f of friendsHere()) vis.push({ friend: f, base: f.ry });
   vis.sort((a, b) => a.base - b.base);
-  for (const o of vis) o.player ? drawPlayer(ctx) : drawObj(ctx, o, t);
+  for (const o of vis) o.player ? drawPlayer(ctx) : o.friend ? drawFriend(ctx, o.friend) : drawObj(ctx, o, t);
   drawParts(ctx, t, false);
-  drawBees(ctx, t); drawFlies(ctx, t); drawLamp(ctx, t); drawBubbles(ctx);
+  drawBees(ctx, t); drawFlies(ctx, t); drawLamp(ctx, t); drawMailFlag(ctx, t); drawNameTags(ctx); drawBubbles(ctx);
   if (!Q.has('full')) { const tg = taskTargets(); drawMarkers(ctx, t, tg); drawEdgeArrows(tg, s, ox, oy); }
 }
 
@@ -918,13 +965,14 @@ cv.addEventListener('pointermove', e => {
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => cv.addEventListener(ev, e => { if (e.pointerId === stickId) stopStick(); }));
 const KM = { ArrowLeft: 'l', a: 'l', A: 'l', ArrowRight: 'r', d: 'r', D: 'r', ArrowUp: 'u', w: 'u', W: 'u', ArrowDown: 'dn', s: 'dn', S: 'dn' };
 addEventListener('keydown', e => {
+  if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { if (e.key === 'Escape') { closeFriends(); closeLetter(); } else if (e.key === 'Enter' && e.target.id === 'frName') $('frGo').click(); return; }
   konamiKey(e.key);
   if (KM[e.key]) { keys[KM[e.key]] = true; if (!modal) e.preventDefault(); return; }
   if (e.key === ' ' || e.key === 'Enter' || e.key === 'e' || e.key === 'E') { if (modal === 'map' || (e.target.tagName === 'BUTTON' && e.target !== act)) return; e.preventDefault(); interact(); }
   if (e.key === 'm' || e.key === 'M') modal === 'map' ? closeMap() : openMap();
   if (e.key === 't' || e.key === 'T') $('tasksHead').click();
   if (e.key === 'n' || e.key === 'N') setSound(!SND.on);
-  if (e.key === 'Escape') { if (modal === 'inside') insideLeave && insideLeave(); else if (modal === 'map') closeMap(); else if (modal === 'dlg') closeDlg(); }
+  if (e.key === 'Escape') { if (modal === 'friends') closeFriends(); else if (modal === 'letter') closeLetter(); else if (modal === 'inside') insideLeave && insideLeave(); else if (modal === 'map') closeMap(); else if (modal === 'dlg') closeDlg(); }
 });
 addEventListener('keyup', e => { if (KM[e.key]) keys[KM[e.key]] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; stopStick(); });
@@ -1214,6 +1262,12 @@ function goFishing() {
   if (live()) { const t = SND.ctx.currentTime, o = out(.8, 0); swish(o, t, .3, .2, 1500, 'bandpass', 1, .3); tone(o, 'sine', t + .45, .15, [[t + .45, 700], [t + .58, 220]], .2); for (let i = 0; i < 6; i++) tick(o, t + 1.1 + i * .07, .15, 2500); }
   setTimeout(() => {
     P.pose = null; modal = null;
+    const buddy = togetherFishing();
+    if (buddy) {
+      setFish(fishN + 3); mail(buddy.pid, 'together'); doneFT('fishwith', buddy.pid);
+      if (live()) { const t = SND.ctx.currentTime, o = out(.9, 0); swish(o, t, .5, .35, 1500, 'bandpass', .8, .2); drips(o, t + .05, .6, .15, 8); }
+      say('Fishing with ' + buddy.n, 'You and ' + buddy.n + ' haul in a giant pike together! It counts as three.', 'Fish in your basket: ' + fishN); return;
+    }
     const r = rand(), c = CATCH.find(x => r < x[0]);
     if (c[1]) { setFish(fishN + c[1]); if (live()) { const t = SND.ctx.currentTime, o = out(.8, 0); swish(o, t, .35, .3, 1800, 'bandpass', .8, .2); drips(o, t + .05, .4, .12, 5); } }
     say('Fishing', c[2], c[1] ? 'Fish in your basket: ' + fishN + ' · Biscuit would love one' : 'Try again?');
@@ -1320,6 +1374,247 @@ function drawBubbles(c) {
   }
 }
 
+/* ---------- apples you can pick any time, for friends or for Daisy ---------- */
+let applesN = 0; const freePicked = new Map();
+try { applesN = +localStorage.getItem('meadowbrook-apples') || 0; } catch (e) {}
+function setApples(n) {
+  applesN = Math.max(0, n); try { localStorage.setItem('meadowbrook-apples', String(applesN)); } catch (e) {}
+  $('appleN').textContent = applesN; $('applePill').hidden = applesN === 0;
+}
+function freeTree() { // an apple tree within reach that hasn't been picked in the last 5 minutes
+  const now = Date.now();
+  for (const o of appleTrees) { if ((freePicked.get(o.i) || 0) > now) continue; if (dist(P.x, P.y, o.x + o.w / 2, o.base + 8) < 46) return o; }
+  return null;
+}
+function pickApple(o) {
+  freePicked.set(o.i, Date.now() + 5 * 60 * 1000); setApples(applesN + 1);
+  if (live()) { const t = SND.ctx.currentTime, a = out(.8, 0); swish(a, t, .25, .15, 2500, 'bandpass', 1, .3); tone(a, 'sine', t + .15, .12, [[t + .15, 500], [t + .25, 300]], .2); }
+  say('Apple tree', 'A shiny red apple. Into the basket!', 'Apples in your basket: ' + applesN + (MP.on ? ' · give one to a friend' : ' · Daisy loves apples'));
+}
+function feedCow() {
+  setApples(applesN - 1); thank({ a: 'cow' });
+  say('Daisy', 'Crunch, crunch. Daisy gives a happy, very loud moo and nudges you for another.', applesN ? applesN + ' apples left' : 'Basket empty');
+}
+
+/* ---------- playing together: a shared village over Firebase ---------- */
+const FBCFG = { apiKey: 'AIzaSyC_LiHt8PLjGsJ_xt36_JwWN-tdN64vMUo', authDomain: 'small-game-a6f05.firebaseapp.com', databaseURL: 'https://small-game-a6f05-default-rtdb.asia-southeast1.firebasedatabase.app', projectId: 'small-game-a6f05', appId: '1:505351890225:web:f70aab714779b416657c10' };
+const FBV = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const OUTFIT = { from: [[71, 123, 148], [101, 157, 183], [131, 185, 206]], to: [
+  [[71, 123, 148], [101, 157, 183], [131, 185, 206]], [[150, 62, 60], [192, 86, 78], [226, 128, 112]], [[66, 118, 70], [92, 150, 90], [134, 186, 120]],
+  [[104, 78, 140], [136, 108, 176], [176, 150, 210]], [[176, 100, 40], [214, 138, 62], [240, 178, 102]], [[176, 82, 120], [214, 118, 156], [240, 160, 190]]] };
+const OUTNAME = ['Blue', 'Red', 'Green', 'Purple', 'Orange', 'Pink'];
+const MP = { on: false, vid: null, db: null, D: null, me: null, others: {}, sendT: 0, beatT: 0, last: '', mail: [], ft: null, ftT: 0 };
+const rid = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
+let PID = ''; try { PID = localStorage.getItem('meadowbrook-pid') || ''; if (!/^[a-z0-9]{12}$/.test(PID)) { PID = rid(12); localStorage.setItem('meadowbrook-pid', PID); } } catch (e) { PID = rid(12); }
+let ME = { n: '', c: 0 }; try { ME = Object.assign(ME, JSON.parse(localStorage.getItem('meadowbrook-me') || '{}')); } catch (e) {}
+if (Q.has('debug') && /^[a-z0-9]{12}$/.test(Q.get('pid') || '')) { PID = Q.get('pid'); ME = { n: Q.get('name') || 'Tester', c: +Q.get('c') || 0 }; } // test two players in one browser
+let letters = []; try { letters = JSON.parse(localStorage.getItem('meadowbrook-letters') || '[]'); } catch (e) {}
+const saveLetters = () => { try { localStorage.setItem('meadowbrook-letters', JSON.stringify(letters.slice(-30))); } catch (e) {} };
+const unread = () => letters.filter(l => !l.read).length;
+const outfitCache = {};
+function outfitSprite(k, c) { // the farmer, in a friend's chosen colour
+  const key = k + ':' + c; if (outfitCache[key]) return outfitCache[key];
+  const cvs = sprCanvas(k); if (!c) return outfitCache[key] = cvs;
+  const x = cvs.getContext('2d'), d = x.getImageData(0, 0, cvs.width, cvs.height), m = new Map(OUTFIT.from.map((rgb, i) => [rgb.join(','), OUTFIT.to[c][i]]));
+  for (let i = 0; i < d.data.length; i += 4) { const t2 = m.get(d.data[i] + ',' + d.data[i + 1] + ',' + d.data[i + 2]); if (t2) { d.data[i] = t2[0]; d.data[i + 1] = t2[1]; d.data[i + 2] = t2[2]; } }
+  x.putImageData(d, 0, 0); return outfitCache[key] = cvs;
+}
+const ADJ = ['sunny', 'misty', 'cozy', 'golden', 'quiet', 'happy', 'mossy', 'breezy', 'honey', 'apple'], NOUN = ['meadow', 'brook', 'orchard', 'hollow', 'garden', 'valley', 'lane', 'pond', 'hill', 'grove'];
+const newVillageId = () => ADJ[Math.floor(rand() * ADJ.length)] + '-' + NOUN[Math.floor(rand() * NOUN.length)] + '-' + (1000 + Math.floor(rand() * 9000));
+const inviteLink = () => location.origin + location.pathname + '?village=' + MP.vid;
+const friendsHere = () => Object.values(MP.others).filter(o => Date.now() - (o.t || 0) < 90000);
+async function joinVillage(vid) {
+  if (MP.on) return;
+  MP.vid = vid; toast('Joining the village…');
+  try {
+    const [A, D] = await Promise.all([import(FBV + 'firebase-app.js'), import(FBV + 'firebase-database.js')]);
+    const app = A.initializeApp(FBCFG), db = D.getDatabase(app); MP.D = D; MP.db = db;
+    MP.me = D.ref(db, 'villages/' + vid + '/players/' + PID);
+    await D.set(MP.me, mpState());
+    D.onDisconnect(MP.me).remove();
+    const pl = D.ref(db, 'villages/' + vid + '/players');
+    const upd = s => {
+      if (s.key === PID) return; const v = s.val(); if (!v) return;
+      const o = MP.others[s.key] || (MP.others[s.key] = { rx: v.x, ry: v.y, anim: 0, pid: s.key, isNew: 1 });
+      Object.assign(o, v);
+      if (o.isNew) { o.isNew = 0; toast(v.n + ' is here!'); speak(() => [o.rx, o.ry - 52], 'Hi!'); refreshFriends(); }
+    };
+    D.onChildAdded(pl, upd); D.onChildChanged(pl, upd);
+    D.onChildRemoved(pl, s => { const o = MP.others[s.key]; if (o) { toast(o.n + ' went home'); delete MP.others[s.key]; if (MP.ft && MP.ft.pid === s.key) MP.ft = null; renderTasks(); refreshFriends(); } });
+    D.onChildAdded(D.ref(db, 'villages/' + vid + '/mail/' + PID), s => { gotMail(s.val()); D.remove(s.ref); });
+    MP.on = true; history.replaceState(null, '', '?village=' + vid);
+    toast("You're in " + vid.replace(/-\d+$/, '').replace('-', ' ') + '!'); refreshFriends(); setApples(applesN);
+  } catch (e) {
+    console.warn('Meadowbrook multiplayer:', e); MP.vid = null;
+    toast("Couldn't reach the shared village. Try again in a moment.");
+  }
+}
+function mpState() { return { n: ME.n || 'Farmer', c: ME.c || 0, x: Math.round(P.x), y: Math.round(P.y), d: P.dir, m: P.moving ? 1 : 0, p: P.pose || '', h: P.alpha === 0 ? 1 : 0, t: Date.now() }; }
+function mail(to, kind, text) {
+  if (!MP.on) return;
+  const m = { from: PID, fn: ME.n || 'Farmer', kind, t: Date.now() }; if (text) m.text = text.slice(0, 140);
+  MP.D.push(MP.D.ref(MP.db, 'villages/' + MP.vid + '/mail/' + to), m).catch(e => console.warn(e));
+}
+function gotMail(m) {
+  if (!m) return; const o = MP.others[m.from], fn = m.fn || 'A friend';
+  const ding2 = () => { if (live()) { const t = SND.ctx.currentTime; ding(out(.8, 0), t, 1568, .12, 1); ding(out(.8, 0), t + .15, 2093, .12, 1.2); } };
+  if (m.kind === 'wave') { if (o) { speak(() => [o.rx, o.ry - 52], 'Hi ' + (ME.n || 'friend') + '!'); if (live()) { const d = at3(o.rx, o.ry, 1); if (d) babble(d, SND.ctx.currentTime, { b: 'v2', id: m.from }, 'Hi there!'); } } }
+  else if (m.kind === 'apple') { setApples(applesN + 1); toast(fn + ' gave you an apple!'); ding2(); }
+  else if (m.kind === 'fish') { setFish(fishN + 1); toast(fn + ' gave you a fish!'); ding2(); }
+  else if (m.kind === 'letter') { letters.push({ fn, text: m.text || '', t: m.t, read: false }); saveLetters(); toast('You’ve got mail from ' + fn + '! Check your mailbox'); ding2(); }
+  else if (m.kind === 'together') { setFish(fishN + 3); toast('You and ' + fn + ' caught a giant pike together! +3 fish'); ding2(); burst(P.x, P.y - 30); doneFT('fishwith', m.from); }
+  else if (m.kind === 'thanks' && o) speak(() => [o.rx, o.ry - 52], 'Thank you! ♥', 2.4);
+}
+function mpTick(dt) {
+  if (!MP.on) return;
+  MP.sendT -= dt; MP.beatT -= dt;
+  if (MP.sendT <= 0) {
+    MP.sendT = .15; const s = mpState(), key = [s.x, s.y, s.d, s.m, s.p, s.h, s.n, s.c].join();
+    if (key !== MP.last || MP.beatT <= 0) { MP.last = key; MP.beatT = 10; MP.D.update(MP.me, s).catch(() => {}); }
+  }
+  for (const o of Object.values(MP.others)) { const k = Math.min(1, dt * 10); o.rx += (o.x - o.rx) * k; o.ry += (o.y - o.ry) * k; if (o.m) o.anim += dt; else o.anim = 0; }
+  // a little shared task with a friend who's around
+  MP.ftT -= dt;
+  if (MP.ftT <= 0) {
+    MP.ftT = 3; const fr = friendsHere();
+    if ((!MP.ft || MP.ft.done && Date.now() > MP.ft.next) && fr.length) {
+      const f = fr[Math.floor(rand() * fr.length)], kinds = ['apple', 'fish', 'letter', 'fishwith'], prev = MP.ft && MP.ft.kind;
+      const kind = kinds.filter(k => k !== prev)[Math.floor(rand() * 3)];
+      MP.ft = { kind, pid: f.pid, n: f.n, done: false }; renderTasks(); $('tasks').classList.remove('closed');
+    }
+  }
+}
+const FT_TEXT = {
+  apple: n => ['Apples for ' + n, 'Pick an apple from any tree and give it to ' + n],
+  fish: n => ['A fish for ' + n, 'Catch a fish at the dock and give it to ' + n],
+  letter: n => ['A letter for ' + n, 'Write ' + n + ' a letter at the post office'],
+  fishwith: n => ['Fishing with ' + n, 'Go fishing at the dock while ' + n + ' is on it too'],
+};
+function doneFT(kind, pid) {
+  const f = MP.ft; if (!f || f.done || f.kind !== kind || f.pid !== pid) return;
+  f.done = true; f.next = Date.now() + 25000; TS.total++; renderTasks();
+  burst(P.x, P.y - 24); if (live()) SFX.chime(out(.9, 0), SND.ctx.currentTime + .05);
+  setTimeout(() => toast('Friend task done! Another one soon.'), 1200);
+}
+function friendTaskLi() {
+  const f = MP.ft, li = document.createElement('li'); li.className = 'friend' + (f.done ? ' done' : '');
+  const [tt, th] = FT_TEXT[f.kind](f.n);
+  li.innerHTML = '<span class="box"></span><span><span class="tt"></span><span class="th"></span></span>';
+  li.querySelector('.tt').textContent = tt + ' · friend'; if (!f.done) li.querySelector('.th').textContent = th; else li.querySelector('.th').remove();
+  return li;
+}
+function nearFriend() {
+  let best = null, bd = 56;
+  for (const o of friendsHere()) { if (o.h) continue; const d = dist(P.x, P.y, o.rx, o.ry); if (d < bd) { bd = d; best = o; } }
+  return best;
+}
+function friendAction(o) {
+  const want = MP.ft && !MP.ft.done && MP.ft.pid === o.pid ? MP.ft.kind : null;
+  const give = (kind, label, take) => ({ key: 'fr:' + o.pid + ':' + kind + ':' + applesN + ':' + fishN, btn: label, go: () => {
+    take(); mail(o.pid, kind); doneFT(kind, o.pid);
+    speak(() => [P.x, P.y - 52], kind === 'apple' ? 'An apple for you!' : 'A fish for you!');
+    say(o.n, 'You hand ' + o.n + (kind === 'apple' ? ' a shiny red apple.' : ' a fresh fish.') + ' They look delighted.', '');
+  } });
+  if (applesN > 0 && (want === 'apple' || !want)) return give('apple', 'Give ' + o.n + ' an apple', () => setApples(applesN - 1));
+  if (fishN > 0 && (want === 'fish' || !want)) return give('fish', 'Give ' + o.n + ' a fish', () => setFish(fishN - 1));
+  return null;
+}
+function waveAction(o) {
+  return { key: 'fr:' + o.pid + ':wave', btn: 'Wave at ' + o.n, go: () => { mail(o.pid, 'wave'); speak(() => [P.x, P.y - 52], 'Hi ' + o.n + '!'); if (live()) babble(out(.8, 0), SND.ctx.currentTime, { b: 'v2', id: PID }, 'Hi there!'); } };
+}
+function togetherFishing() { // is a friend on the dock with you?
+  if (!MP.on) return null; const z = placeById.dock.z;
+  return friendsHere().find(o => o.rx > z.x0 - 30 && o.rx < z.x1 + 30 && o.ry > z.y0 - 30 && o.ry < z.y1 + 30) || null;
+}
+function drawFriend(c, o) {
+  if (o.h) return;
+  const x = Math.round(o.rx / 2) * 2, y = Math.round(o.ry / 2) * 2;
+  c.fillStyle = 'rgba(38,46,24,.28)'; c.beginPath(); c.ellipse(x, y - 1, 11, 4, 0, 0, 7); c.fill();
+  if (o.p === 'fish' || o.p === 'water') { const k = o.p === 'water' ? 'f_water' : 'f_fish', s = SP[k]; c.drawImage(img[s[0]], s[1], s[2], s[3] - s[1], s[4] - s[2], x - 16, y - (s[4] - s[2]) + 2, s[3] - s[1], s[4] - s[2]); return; }
+  const dir = ['front', 'back', 'left', 'right'].includes(o.d) ? o.d : 'front', f = o.m ? Math.floor(o.anim * 8) % 4 : 0;
+  c.drawImage(outfitSprite('f_' + dir + f, o.c || 0), x - 16, y - 46);
+}
+function drawNameTags(c) {
+  if (!MP.on) return;
+  c.font = '800 8px ui-rounded,"SF Pro Rounded","Nunito","Trebuchet MS",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const tag = (x, y, n, col) => { const w = Math.ceil(c.measureText(n).width / 2) * 2 + 8; c.fillStyle = 'rgba(58,41,27,.82)'; c.fillRect(Math.round(x - w / 2), y - 6, w, 11); c.fillStyle = 'rgb(' + OUTFIT.to[col || 0][2].join(',') + ')'; c.fillRect(Math.round(x - w / 2), y - 6, 2, 11); c.fillStyle = '#f6ead0'; c.fillText(n, Math.round(x) + 1, y); };
+  for (const o of friendsHere()) if (!o.h) tag(o.rx, Math.round(o.ry) - 54, o.n || 'Friend', o.c);
+  if (P.alpha !== 0) tag(P.x, Math.round(P.y) - 54, ME.n || 'You', ME.c);
+}
+function drawMailFlag(c, t) {
+  if (!unread()) return;
+  const mb = objs.find(o => o.k === 'mailbox'); if (!mb) return;
+  const x = mb.x + mb.w / 2, y = mb.y - 8 + Math.round(Math.sin(t * 4) * 2);
+  c.fillStyle = '#4a3523'; c.fillRect(x - 9, y - 7, 18, 13); c.fillStyle = '#fbf1d3'; c.fillRect(x - 8, y - 6, 16, 11);
+  c.strokeStyle = '#c8553d'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - 7, y - 5); c.lineTo(x, y + 1); c.lineTo(x + 7, y - 5); c.stroke();
+}
+
+/* panels: friends, and writing a letter */
+function openFriends() {
+  if (modal === 'dlg') closeDlg(); if (modal) return;
+  modal = 'friends'; act.hidden = true; stopStick(); $('friends').hidden = false; refreshFriends();
+  if (!MP.on) $('frName').focus({ preventScroll: true });
+}
+function closeFriends() { $('friends').hidden = true; if (modal === 'friends') modal = null; near = null; }
+function refreshFriends() {
+  const fr = friendsHere();
+  $('friendsBtn').textContent = MP.on ? 'Friends ' + (fr.length + 1) : 'Friends';
+  $('frSetup').hidden = MP.on; $('frIn').hidden = !MP.on;
+  $('frGo').textContent = MP.vid && !MP.on ? 'Join the village' : new URLSearchParams(location.search).get('village') ? 'Join the village' : 'Start a shared village';
+  if (!MP.on) return;
+  $('frLink').value = inviteLink();
+  const ul = $('frList'); ul.textContent = '';
+  [{ n: (ME.n || 'You') + ' (you)', c: ME.c }, ...fr].forEach(o => { const li = document.createElement('li'); li.textContent = o.n; li.style.setProperty('--c', 'rgb(' + OUTFIT.to[o.c || 0][1].join(',') + ')'); ul.appendChild(li); });
+  if (!fr.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Nobody else yet. Send them the link!'; ul.appendChild(li); }
+}
+function buildFriendsUI() {
+  const cols = $('frCols');
+  OUTFIT.to.forEach((t, i) => {
+    const b = document.createElement('button'); b.className = 'sw'; b.type = 'button'; b.style.background = 'rgb(' + t[1].join(',') + ')'; b.setAttribute('aria-label', OUTNAME[i] + ' outfit');
+    b.setAttribute('aria-pressed', String((ME.c || 0) === i)); b.onclick = () => { ME.c = i; cols.querySelectorAll('.sw').forEach((x, j) => x.setAttribute('aria-pressed', String(j === i))); }; cols.appendChild(b);
+  });
+  $('frName').value = ME.n || '';
+  $('friendsBtn').onclick = openFriends; $('frX').onclick = closeFriends;
+  $('friends').addEventListener('click', e => { if (e.target.id === 'friends') closeFriends(); });
+  $('frGo').onclick = () => {
+    const n = $('frName').value.trim().replace(/[^\p{L}\p{N} '\-]/gu, '').slice(0, 12);
+    if (!n) { $('frName').focus(); toast('Pick a name first'); return; }
+    ME.n = n; try { localStorage.setItem('meadowbrook-me', JSON.stringify(ME)); } catch (e) {}
+    const q = new URLSearchParams(location.search).get('village');
+    joinVillage(q && /^[a-z0-9-]{6,40}$/.test(q) ? q : newVillageId());
+  };
+  $('frCopy').onclick = async () => { try { await navigator.clipboard.writeText(inviteLink()); toast('Link copied!'); } catch (e) { $('frLink').select(); toast('Select the link and copy it'); } };
+  $('frShare').hidden = !navigator.share;
+  $('frShare').onclick = () => navigator.share({ title: 'Meadowbrook', text: 'Come and play in my village!', url: inviteLink() }).catch(() => {});
+  $('frLeave').onclick = () => { if (MP.on) MP.D.remove(MP.me).finally(() => location.href = location.pathname); else location.href = location.pathname; };
+  // letters
+  $('ltX').onclick = closeLetter; $('ltSend').onclick = sendLetter;
+}
+let letterTo = null;
+function openLetter() {
+  const fr = friendsHere(); if (!fr.length) return;
+  modal = 'letter'; act.hidden = true; stopStick(); $('letterBox').hidden = false;
+  letterTo = (MP.ft && !MP.ft.done && MP.ft.kind === 'letter' && fr.find(f => f.pid === MP.ft.pid)) || fr[0];
+  const row = $('ltTo'); row.textContent = '';
+  fr.forEach(f => { const b = document.createElement('button'); b.type = 'button'; b.className = 'to'; b.textContent = f.n; b.setAttribute('aria-pressed', String(f === letterTo)); b.onclick = () => { letterTo = f; row.querySelectorAll('.to').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }; row.appendChild(b); });
+  $('ltText').value = ''; $('ltText').focus({ preventScroll: true });
+}
+function closeLetter() { $('letterBox').hidden = true; if (modal === 'letter') modal = null; near = null; }
+function sendLetter() {
+  const text = $('ltText').value.trim(); if (!text) { $('ltText').focus(); return; }
+  mail(letterTo.pid, 'letter', text); closeLetter(); doneFT('letter', letterTo.pid);
+  if (live()) { const t = SND.ctx.currentTime; tick(out(.8, 0), t, .3, 900); thump(out(.8, 0), t + .3, .4); }
+  say('Post office', 'Wren stamps your letter and pops it in the bag. It’s on its way to ' + letterTo.n + '’s mailbox.', '');
+}
+SPOTS.push(
+  { id: 'letter', near: () => { const z = placeById.post.z; return [(z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2, 46]; }, when: () => MP.on && friendsHere().length > 0 && visited.includes('post'), btn: 'Write a letter', go: openLetter },
+  { id: 'mailbox', near: () => { const m = objs.find(o => o.k === 'mailbox'); return [m.x + m.w / 2, m.base + 8, 40]; }, when: () => unread() > 0, btn: 'Read your letter', go() {
+    const l = letters.find(x => !x.read); l.read = true; saveLetters();
+    if (live()) swish(out(.8, 0), SND.ctx.currentTime, .3, .2, 3000, 'bandpass', 1, .3);
+    say('A letter from ' + l.fn, l.text, unread() ? unread() + ' more in your mailbox' : '');
+  } },
+);
+
 /* ---------- loop ---------- */
 let whereName = '';
 function moveCritters(dt) {
@@ -1357,14 +1652,17 @@ function findAction() {
     const st = stepOf(t); if (!st) continue;
     if (stepHere(st)) return { key: 'task:' + t.id + ':' + t.step + ':' + t.n, btn: st.btn, task: 1, go: () => doStep(t) };
   }
+  const fr = MP.on && nearFriend(), give = fr && friendAction(fr); if (give) return give;
   let best = null, bd = 50;
   for (const n of people) { const d = dist(P.x, P.y, n.fx, n.fy); if (d < bd) { bd = d; best = n; } }
   if (best) { const n = best; return { key: 'npc:' + n.id, btn: 'Talk to ' + n.name.replace('Father ', '').replace('Mayor ', ''), go: () => { if (live()) babble(out(.8, 0), SND.ctx.currentTime + .02, n, n.lines[n.li].split(' ').slice(0, 6).join(' ')); say(n.name, n.lines[n.li], '', n.role); n.li = (n.li + 1) % n.lines.length; } }; }
   for (const o of critters) {
-    if (dist(P.x, P.y, o.cr.fx, o.cr.fy) < 40) { const c = o.cr; if (o.k === 'cat' && fishN > 0) return { key: 'cr:cat:feed' + fishN, btn: 'Feed Biscuit a fish', go: feedCat }; return { key: 'cr:' + c.id, btn: c.btn, go: () => { const L = c.lines[c.li || 0]; c.li = ((c.li || 0) + 1) % c.lines.length; animalCry(o, 1.2, false); if (o.k === 'cat' && petCat(o)) return; say(c.name, L); } }; }
+    if (dist(P.x, P.y, o.cr.fx, o.cr.fy) < 40) { const c = o.cr; if (o.k === 'cat' && fishN > 0) return { key: 'cr:cat:feed' + fishN, btn: 'Feed Biscuit a fish', go: feedCat }; if (o.k === 'cow' && applesN > 0) return { key: 'cr:cow:feed' + applesN, btn: 'Give Daisy an apple', go: feedCow }; return { key: 'cr:' + c.id, btn: c.btn, go: () => { const L = c.lines[c.li || 0]; c.li = ((c.li || 0) + 1) % c.lines.length; animalCry(o, 1.2, false); if (o.k === 'cat' && petCat(o)) return; say(c.name, L); } }; }
   }
+  const tree = freeTree(); if (tree) return { key: 'tree:' + tree.i, btn: 'Pick an apple', go: () => pickApple(tree) };
   for (const sp of SPOTS) { if (sp.when && !sp.when()) continue; const [x, y, r] = sp.near(); if (dist(P.x, P.y, x, y) < r) return { key: 'spot:' + sp.id, btn: sp.btn, go: () => sp.go() }; }
   for (const p of zones) if (P.x > p.z.x0 && P.x < p.z.x1 && P.y > p.z.y0 && P.y < p.z.y1 + 4) return { key: 'zone:' + p.id, btn: p.btn || 'Visit ' + p.name.toLowerCase(), go: () => visitPlace(p) };
+  if (fr) return waveAction(fr);
   return null;
 }
 function update(dt, t) {
@@ -1385,6 +1683,7 @@ function update(dt, t) {
     P.t += dt;
   } else P.t = 0;
   if (P.enter) stepEnter(dt);
+  mpTick(dt);
   moveCritters(dt); movePeople(dt); ambient(dt, t); soundTick(dt, t);
   if (!modal) {
     const a = findAction();
@@ -1424,13 +1723,15 @@ function init() {
   if (TS.round !== roundNow() || Q.has('tasks')) newRound(roundNow());
   flowers.forEach(f => f.hidden = TS.picked.includes(f.i));
   for (const [c, r] of [[11, 64.5], [10, 65], [12, 65.5], [9.5, 64], [13, 64.5], [11, 66]]) if (!blocked(c * T, r * T)) { DIG.x = c * T; DIG.y = r * T; break; }
-  $('fishImg').src = iconURL('i_fish'); setFish(fishN);
+  $('fishImg').src = iconURL('i_fish'); setFish(fishN); $('appleImg').src = iconURL('i_apple'); setApples(applesN);
+  buildFriendsUI(); refreshFriends();
+  { const v = Q.get('village'); if (v && /^[a-z0-9-]{6,40}$/.test(v)) { if (ME.n) joinVillage(v); else setTimeout(openFriends, 300); } }
   renderTasks(); tickTasks();
   $('load').remove();
   if (!Q.has('nointro') && !Q.has('full') && !startAt) say('Welcome to Meadowbrook', 'Drag anywhere (or use the arrow keys) to walk. Your three village tasks are top left, and a gold ! shows where to go. New tasks arrive every 15 minutes. Tap the button that pops up to visit, talk or help.');
   requestAnimationFrame(frame);
 }
-if (Q.has('debug')) window.__mb = { P, get TS() { return TS; }, people, critters, placeById, peopleById, critterById, TZ, appleTrees, flowers, parts, get modal() { return modal; }, get near() { return near && near.btn; }, SND, bubbles, SFX, INSIDE, babble, playBar, visitPlace, DIG, SPOTS, get secrets() { return secrets; } };
+if (Q.has('debug')) window.__mb = { P, get TS() { return TS; }, people, critters, placeById, peopleById, critterById, TZ, appleTrees, flowers, parts, get modal() { return modal; }, get near() { return near && near.btn; }, SND, bubbles, SFX, INSIDE, babble, playBar, visitPlace, DIG, SPOTS, get secrets() { return secrets; }, MP, joinVillage, gotMail };
 let loaded = 0; const names = Object.keys(ATL);
 names.forEach(n => { const im = new Image(); im.onload = () => { if (++loaded === names.length) init(); }; im.src = ATL[n]; img[n] = im; });
 }
