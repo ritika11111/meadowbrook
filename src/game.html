@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#22361f">
+<title>Meadowbrook</title>
+<meta name="claude:search" content="A small top-down pixel art village game for phones and browsers. You walk a farmer in a straw hat around Meadowbrook, talk to villagers and animals, and do three new village tasks every 15 minutes, like delivering seeds, watering crops or catching a fish. The windmill turns, bees buzz and chickens wander. A map lets you travel between buildings. Cozy 16-bit farming-RPG look.">
+<style>
+/* VOICE: cozy, unhurried, a tiny village on a sunny afternoon
+   IDEA: a handheld cartridge of one living village you wander and help out in
+   PICTURE: the live village itself, filling the phone
+   COLOUR and TYPE: forest green housing, the asset pack's wood and parchment for every panel; rounded system type
+   LAYOUT: game fills the phone; on wide screens a phone-sized frame with a short how-to beside it */
+:root{color-scheme:light dark;--bg:#22361f;--ink:#f3e6c4;--wood:#62482f;--brown:#4a3523;--parch:#f2e2b7;--btn:none;--btnd:none;--dlg:none}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rounded","Nunito","Trebuchet MS",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+.wrap{height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;gap:56px;padding:24px}
+.about{max-width:300px}
+.about h1{font-size:46px;line-height:1.05;margin:0 0 14px;letter-spacing:-.01em}
+.about p{margin:0 0 18px;color:#d9cfae}
+.about ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.about li{display:grid;grid-template-columns:64px 1fr;gap:8px;font-size:15px;color:#d9cfae}
+.about b{color:var(--ink)}
+#shell{position:relative;flex:none;width:min(430px,100%);height:min(900px,100%);border-radius:30px;overflow:hidden;background:#86ab59;box-shadow:0 0 0 6px var(--wood),0 0 0 11px #c49a61,0 0 0 15px var(--wood),0 30px 70px rgba(0,0,0,.5);touch-action:none;user-select:none;-webkit-user-select:none}
+@media (max-width:820px),(max-height:560px){.about{display:none}.wrap{padding:0}#shell{width:100%;height:100%;border-radius:0;box-shadow:none}}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 12px 0;pointer-events:none}
+.pill{background:rgba(58,41,27,.84);color:#f6ead0;border-radius:999px;padding:7px 13px;font-weight:700;font-size:14px;line-height:1.2;white-space:nowrap;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+#where{overflow:hidden;text-overflow:ellipsis;margin-right:auto}
+#count{display:flex;align-items:center;gap:6px}
+#count i{width:14px;height:14px;border-radius:50%;background:#e7b84a;box-shadow:inset 0 0 0 2px #b07a22;display:block}
+.wbtn{pointer-events:auto;appearance:none;background:none;border-style:solid;border-width:10px;border-color:transparent;border-image:var(--btn) 10 fill / 10px stretch;color:var(--brown);font:inherit;font-weight:800;font-size:15px;line-height:1.1;padding:3px 8px;min-height:44px;min-width:44px;cursor:pointer;image-rendering:pixelated}
+.wbtn:active,.wbtn.down{border-image-source:var(--btnd)}
+.wbtn:focus-visible{outline:3px solid #fff3c7;outline-offset:2px}
+#act{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 26px);transform:translateX(-50%);font-size:17px;padding:5px 14px;white-space:nowrap;animation:pop .22s ease-out}
+#act.task{color:#2f5a22}
+@keyframes pop{from{transform:translateX(-50%) translateY(8px);opacity:0}}
+#stick{position:absolute;width:108px;height:108px;margin:-54px 0 0 -54px;border-radius:50%;border:3px solid rgba(246,234,208,.75);background:rgba(58,41,27,.18);pointer-events:none;display:none}
+#knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(246,234,208,.92);box-shadow:0 3px 0 var(--wood)}
+.panel{border-style:solid;border-width:24px;border-color:transparent;border-image:var(--dlg) 24 fill / 24px stretch;color:var(--brown);image-rendering:pixelated}
+#dlg{position:absolute;left:10px;right:10px;max-width:540px;margin:0 auto;bottom:calc(env(safe-area-inset-bottom) + 14px);min-height:132px;padding:0 6px 4px;cursor:pointer;animation:rise .22s ease-out}
+@keyframes rise{from{transform:translateY(14px);opacity:0}}
+#dlg h2{margin:0 0 4px;font-size:19px;line-height:1.2}
+#dlg h2 small{font-size:13px;font-weight:700;color:#946b43;margin-left:6px}
+#dlg p{margin:0;font-size:16px}
+#dlg .stamp{display:inline-block;margin-top:8px;font-size:13px;font-weight:800;color:#2f6a3a;background:#dfe9b8;border-radius:6px;padding:2px 8px}
+#dlg .more{display:block;text-align:right;font-size:13px;font-weight:700;color:#946b43;margin-top:4px;padding-right:22px}
+#tasks{position:absolute;left:12px;top:calc(env(safe-area-inset-top) + 64px);width:min(248px,calc(100% - 24px));background:rgba(251,241,211,.93);color:var(--brown);border:2px solid #946b43;border-radius:10px;box-shadow:0 3px 0 rgba(74,53,35,.4);font-size:12.5px;line-height:1.25}
+#tasksHead{display:flex;width:100%;align-items:center;gap:8px;background:none;border:0;font:inherit;font-weight:800;color:inherit;padding:4px 9px;min-height:36px;cursor:pointer;text-align:left}
+#tasksHead .tm{margin-left:auto;font-variant-numeric:tabular-nums;color:#946b43;font-weight:700}
+#tasksHead .chev{width:8px;height:8px;border-right:2px solid #946b43;border-bottom:2px solid #946b43;transform:rotate(45deg);margin:-3px 2px 0 0;transition:transform .2s}
+#tasks.closed .chev{transform:rotate(-45deg);margin-top:0}
+#tasks.closed #tlist{display:none}
+#tasksHead:focus-visible{outline:3px solid #4f8fad;border-radius:8px}
+#tlist{list-style:none;margin:0;padding:0 9px 8px;display:grid;gap:6px}
+#tlist li{display:grid;grid-template-columns:15px minmax(0,1fr) auto;gap:6px;align-items:start}
+#tlist .box{width:15px;height:15px;border:2px solid #946b43;border-radius:4px;margin-top:1px;background:#fff8e4;position:relative}
+#tlist li.done .box{background:#6a9a4a;border-color:#4d7a35}
+#tlist li.done .box::after{content:"";position:absolute;left:3px;top:-1px;width:5px;height:8px;border-right:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(45deg)}
+#tlist .tt{font-weight:800;display:block}
+#tlist .th{display:block;font-weight:600;color:#7a5a3a;font-size:11.5px}
+#tlist li.done .tt{text-decoration:line-through;opacity:.55}#tlist li.done .th{opacity:.6}
+#tlist img{width:22px;height:22px;image-rendering:pixelated;background:#efe0b4;border-radius:5px;padding:2px}
+#toast{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%);background:#4a3523;color:#fff3d6;font-weight:800;font-size:14px;padding:8px 14px;border-radius:999px;box-shadow:0 3px 0 rgba(0,0,0,.3);white-space:nowrap;pointer-events:none;animation:rise .25s ease-out}
+#map{position:absolute;inset:0;background:rgba(27,42,24,.78);overflow:auto;padding:calc(env(safe-area-inset-top) + 12px) 10px calc(env(safe-area-inset-bottom) + 12px);touch-action:pan-y}
+.mapcard{max-width:430px;margin:0 auto;padding:0 4px 4px}
+.mapcard header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.mapcard h2{margin:0;font-size:20px;margin-right:auto}
+.mapcard .hint{margin:0 0 8px;font-size:14px;color:#6e5236}
+.mm{position:relative;border-radius:8px;overflow:hidden;box-shadow:0 0 0 3px #946b43}
+#mm{display:block;width:100%;height:auto}
+.pin{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border:0;padding:0;background:none;cursor:pointer}
+.pin::after{content:"";position:absolute;left:8px;top:8px;width:14px;height:14px;border-radius:50%;background:#c8553d;box-shadow:0 0 0 2px #fff3d6,0 2px 3px rgba(0,0,0,.4)}
+.pin.v::after{background:#4f8fad}
+.pin.tk{z-index:2}.pin.tk::after{background:#f2c14e;border-radius:3px;transform:rotate(45deg);box-shadow:0 0 0 2px #4a3523,0 2px 3px rgba(0,0,0,.4)}
+.pin.me{pointer-events:none;z-index:3}.pin.me::after{background:#fff;width:16px;height:16px;left:7px;top:7px;box-shadow:0 0 0 3px #4a3523}
+.pin:focus-visible{outline:3px solid #fff3c7;border-radius:50%}
+#plist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:12px}
+#plist button{min-height:44px;text-align:left;border:2px solid #b88e5a;border-radius:8px;background:#fbf1d3;color:var(--brown);font:inherit;font-weight:700;font-size:14px;line-height:1.2;padding:6px 9px;cursor:pointer;display:flex;align-items:center;gap:7px}
+#plist button::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:#c8553d}
+#plist button.v{background:#e9dfbf}#plist button.v::before{background:#4f8fad}
+#plist button:focus-visible{outline:3px solid #4f8fad}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;font-weight:700;margin-top:8px;color:#6e5236}
+.legend span{display:flex;align-items:center;gap:5px}.legend span::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px #4a3523}
+.legend .lt::before{border-radius:2px;transform:rotate(45deg)}
+#fade{position:absolute;inset:0;background:#1b2a18;opacity:0;pointer-events:none;transition:opacity .24s}
+#load{position:absolute;inset:0;display:grid;place-items:center;background:#2c4528;color:var(--ink);font-weight:700}
+.full .about,.full .hud,.full #act,.full #tasks{display:none!important}.full .wrap{padding:0}.full #shell{width:100vw;height:100vh;border-radius:0;box-shadow:none}
+@media (prefers-reduced-motion:reduce){#act,#dlg,#toast{animation:none}#fade{transition:none}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <aside class="about">
+    <h1>Meadowbrook</h1>
+    <p>A tiny pixel village to wander. Help the villagers with three new tasks every 15 minutes, chat with everyone you meet, and visit the church, the banyan-tree school, the treehouse and the lighthouse.</p>
+    <ul>
+      <li><b>Walk</b>Drag anywhere in the game, or use the arrow keys or WASD.</li>
+      <li><b>Act</b>Walk up to a door, a villager or an animal and tap the button, or press Space.</li>
+      <li><b>Tasks</b>Your three tasks sit top left (T to fold). A gold ! marks where to go.</li>
+      <li><b>Travel</b>Open the Map (M) and pick a place to jump there.</li>
+    </ul>
+  </aside>
+  <section id="shell" aria-label="Meadowbrook game">
+    <canvas id="cv" aria-label="Village view"></canvas>
+    <div class="hud">
+      <div class="pill" id="where">Meadowbrook</div>
+      <div class="pill" id="count" title="Places visited"><i></i><span id="countN">0 / 21</span></div>
+      <button class="wbtn" id="mapBtn" aria-label="Open the map">Map</button>
+    </div>
+    <section id="tasks" aria-label="Village tasks">
+      <button id="tasksHead" aria-expanded="true"><span class="chev"></span><span id="tasksN">Tasks 0 / 3</span><span class="tm" id="tasksTm">15:00</span></button>
+      <ul id="tlist"></ul>
+    </section>
+    <div id="toast" hidden></div>
+    <div id="stick"><div id="knob"></div></div>
+    <button class="wbtn" id="act" hidden>Visit</button>
+    <div id="dlg" class="panel" role="dialog" aria-live="polite" hidden><h2 id="dlgT"></h2><p id="dlgP"></p><span class="more">Tap to continue</span></div>
+    <div id="map" hidden>
+      <div class="mapcard panel">
+        <header><h2>Map of Meadowbrook</h2><button class="wbtn" id="mapX">Close</button></header>
+        <p class="hint">Tap a pin or a name to travel there. Gold diamonds are your tasks.</p>
+        <div class="mm"><canvas id="mm" width="512" height="448"></canvas><div id="pins"></div></div>
+        <div class="legend"><span style="--c:#c8553d">Not visited</span><span style="--c:#4f8fad">Visited</span><span class="lt" style="--c:#f2c14e">Task</span><span style="--c:#fff">You</span></div>
+        <div id="plist"></div>
+      </div>
+    </div>
+    <div id="fade"></div>
+    <div id="load">Loading Meadowbrook…</div>
+  </section>
+</main>
+<script>
+{
+const ATL = __ATLAS__;
+const SP = __SPRITES__;
+const T = 32, COLS = 80, ROWS = 70, WW = COLS * T, WH = ROWS * T;
+const $ = id => document.getElementById(id);
+const shell = $('shell'), cv = $('cv'), ctx = cv.getContext('2d');
+const Q = new URLSearchParams(location.search);
+const img = {};
+if (Q.has('full')) document.body.classList.add('full');
+const rand = Math.random, dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+
+/* ---------- seeded random (world layout only) ---------- */
+const mul = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const R = mul(20261208);
+const pick = a => a[Math.floor(R() * a.length)];
+
+/* ---------- ground ---------- */
+const GR = 0, PA = 1, WA = 2, DI = 3;
+const g = new Uint8Array(COLS * ROWS);
+const fill = (c0, r0, c1, r1, v) => { for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (c >= 0 && r >= 0 && c < COLS && r < ROWS) g[r * COLS + c] = v; };
+const at = (c, r) => (c < 0 || r < 0 || c >= COLS || r >= ROWS) ? -1 : g[r * COLS + c];
+[[3,30,74,31],[39,24,40,67],[14,15,15,29],[61,12,62,29],[6,42,38,43],[28,52,58,53],[41,42,58,43],[26,63,64,64],[31,24,48,37],[63,32,64,34]].forEach(a => fill(...a, PA));
+fill(60, 35, 75, 50, WA);
+fill(6, 46, 18, 53, DI);
+
+const PATH = { x: [272, 312, 352], y: [64, 104, 144], ix: [400, 440], iy: [80, 120] };
+const DIRT = { x: [16, 56, 96], y: [64, 104, 144], ix: [144, 184], iy: [80, 120] };
+function auto(c, r, v, s) {
+  const same = (dc, dr) => { const t = at(c + dc, r + dr); return t === -1 || t === v; };
+  const n = same(0, -1), so = same(0, 1), w = same(-1, 0), e = same(1, 0);
+  if (!n && !w) return [s.x[0], s.y[0]]; if (!n && !e) return [s.x[2], s.y[0]];
+  if (!so && !w) return [s.x[0], s.y[2]]; if (!so && !e) return [s.x[2], s.y[2]];
+  if (!n) return [s.x[1], s.y[0]]; if (!so) return [s.x[1], s.y[2]];
+  if (!w) return [s.x[0], s.y[1]]; if (!e) return [s.x[2], s.y[1]];
+  if (!same(-1, -1)) return [s.ix[0], s.iy[0]]; if (!same(1, -1)) return [s.ix[1], s.iy[0]];
+  if (!same(-1, 1)) return [s.ix[0], s.iy[1]]; if (!same(1, 1)) return [s.ix[1], s.iy[1]];
+  return null;
+}
+function waterTile(c, r) {
+  const same = (dc, dr) => { const t = at(c + dc, r + dr); return t === -1 || t === WA; };
+  const n = same(0, -1), so = same(0, 1), w = same(-1, 0), e = same(1, 0);
+  if (!n && !w) return 336; if (!n && !e) return 384; if (!so && !e) return 432; if (!so && !w) return 480;
+  if (!n) return 128; if (!e) return 176; if (!so) return 224; if (!w) return 272;
+  if (!same(-1, -1)) return 544; if (!same(1, -1)) return 592; if (!same(1, 1)) return 640; if (!same(-1, 1)) return 688;
+  return 16;
+}
+
+/* ---------- objects ---------- */
+const objs = [], solids = [], zones = [], keepClear = [];
+const FOOT = { bld: [[.05, .52, .95, .93]], small: [[.1, .55, .9, .93]], deco: [] };
+const spw = k => SP[k][3] - SP[k][1], sph = k => SP[k][4] - SP[k][2];
+function put(k, cx, by, o = {}) {
+  const s = SP[k]; if (!s) return null;
+  const [sh, x0, y0, x1, y1] = s, w = x1 - x0, h = y1 - y0;
+  const x = Math.round((cx * T - w / 2) / 2) * 2, y = Math.round((by * T - h) / 2) * 2;
+  const ob = { k, sh, sx: x0, sy: y0, w, h, x, y, base: y + h, flip: !!o.flip, anim: o.anim, ph: R() * 10, feet: [] };
+  let feet;
+  if (o.t === 'tree') feet = [[w / 2 - 10, h - 16, w / 2 + 10, h - 6, 'px']];
+  else feet = o.foot || FOOT[o.t || 'deco'];
+  feet.forEach(f => {
+    const r = f[4] === 'px' ? { x0: x + f[0], y0: y + f[1], x1: x + f[2], y1: y + f[3] } : { x0: x + f[0] * w, y0: y + f[1] * h, x1: x + f[2] * w, y1: y + f[3] * h };
+    solids.push(r); ob.feet.push(r);
+  });
+  if (ob.feet.length) ob.base = Math.max(...ob.feet.map(f => f.y1));
+  if (o.base != null) ob.base = y + o.base * h;
+  objs.push(ob);
+  return ob;
+}
+const tz = (c0, r0, c1, r1) => ({ x0: c0 * T, y0: r0 * T, x1: c1 * T, y1: r1 * T });
+
+const PLACES = [
+  { id: 'home', k: 'cottage', at: [10, 41.8], name: 'Your cottage', btn: 'Go inside', text: 'Home sweet home. The kettle is still warm, and Biscuit the cat has claimed your chair again.' },
+  { id: 'greenhouse', k: 'greenhouse', at: [17, 41.8], name: 'Greenhouse', text: 'Tomato vines climb all the way to the glass roof. It smells of wet soil and sunshine.' },
+  { id: 'barn', k: 'barn', at: [24.5, 41.8], name: 'Barn', text: 'Hay stacked to the rafters, a cow called Daisy and one very proud rooster.' },
+  { id: 'windmill', k: 'windmill', at: [6.6, 61], name: 'Windmill', foot: [[.28, .55, .72, .95]], text: "The sails turn slowly, grinding this year's wheat into flour for the bakery." },
+  { id: 'church', k: 'church', at: [14.2, 15.5], name: 'Stone church', foot: [[.04, .55, .96, .95]], text: 'Cool stone halls and coloured glass windows. The bell rings every evening at six.' },
+  { id: 'banyan', k: 'banyan_school', at: [25, 28.4], name: 'Banyan tree school', btn: 'Join the class', foot: [[.03, .56, .97, .98], [.32, .4, .67, .56]], text: "Class is held under the old banyan. Today's lesson: count the hanging roots before the bell." },
+  { id: 'townhall', k: 'townhall', at: [40, 23.8], name: 'Town hall', foot: [[.05, .62, .95, .93]], text: "The clock runs three minutes fast. The mayor says it's on purpose, so nobody is ever late." },
+  { id: 'market', k: 'fountain', at: [40, 35], name: 'Market square', btn: 'Sit by the fountain', t: 'small', text: 'Fruit, vegetables and flowers on the stalls. The fountain is the best seat for watching the village go by.' },
+  { id: 'school', k: 'school', at: [62.5, 12], name: 'Village school', text: 'Neat rows of desks, chalk dust in the sunlight, and a bell on the roof that every child wants to ring.' },
+  { id: 'treehouse', k: 'treehouse', at: [71, 28.5], name: 'Treehouse', btn: 'Climb the ladder', foot: [[.2, .84, .66, .97]], text: "Built by the village kids one plank at a time. The password is 'please'." },
+  { id: 'bakery', k: 'bakery', at: [32, 51.8], name: 'Bakery', text: 'The first loaves come out of the oven at dawn. The cinnamon buns are gone by nine.' },
+  { id: 'library', k: 'library', at: [46, 51.8], name: 'Library', text: 'Storybooks, farming almanacs and one very old map of Meadowbrook with a mysterious X on it.' },
+  { id: 'store', k: 'shop', at: [53.5, 51.8], name: 'General store', text: 'Seeds, string, jam jars and lamp oil. If the village needs it, the store has a dusty box of it somewhere.' },
+  { id: 'smith', k: 'blacksmith', at: [32, 62.5], name: 'Blacksmith', foot: [[.05, .5, .95, .95]], text: 'The forge glows orange all day. Hoes, horseshoes and garden gates are hammered out here.' },
+  { id: 'post', k: 'postoffice', at: [46.5, 62.5], name: 'Post office', text: 'Letters, parcels and the latest village news, all sorted by hand.' },
+  { id: 'inn', k: 'inn', at: [56, 62.5], name: 'The cozy inn', text: "Warm stew, a crackling fire and travellers' stories that grow taller every night." },
+  { id: 'mill', k: 'watermill', at: [55.6, 41], name: 'Water mill', foot: [[.02, .5, .98, .95]], text: 'The big wheel turns with the stream, day and night, never in a hurry.' },
+  { id: 'dock', k: 'dock', at: [64, 39.7], name: 'Fishing dock', btn: 'Walk onto the dock', foot: [], zone: tz(62.4, 33.2, 65.6, 34.95), text: 'A rowboat bobs beside the jetty. A perfect spot for fishing, or for doing nothing at all.' },
+  { id: 'lighthouse', k: 'lighthouse', at: [70.5, 50.6], name: 'Lighthouse', btn: 'Wave at the lighthouse', foot: [], zone: tz(68.4, 51, 72.6, 52.3), text: 'Its lamp guides the fishing boats home across the lake at dusk.' },
+  { id: 'shrine', k: 'shrine', at: [31, 11], name: 'Little shrine', btn: 'Light a candle', t: 'small', text: 'Candles and fresh flowers, left by villagers each morning.' },
+  { id: 'arch', k: 'archway', at: [40, 67.5], name: 'Village gate', btn: 'Look down the road', foot: [[.02, .86, .14, .98], [.86, .86, .98, .98]], base: .98, zone: tz(38.6, 66.2, 41.4, 67.5), text: "The road out of Meadowbrook. Not today, there's still too much to see." },
+];
+const OTHER = [
+  { id: 'notice', k: 'noticeboard', at: [33.5, 23.6], name: 'Notice board', btn: 'Read the notices', t: 'small', text: 'Harvest fair on Saturday in the market square. Lost: one ginger cat called Biscuit, last seen near the cottage. Choir practice at the church on Thursdays.' },
+];
+const placeById = {};
+function addPlace(p, counted) {
+  const ob = put(p.k, p.at[0], p.at[1], { t: p.t || 'bld', foot: p.foot, base: p.base });
+  const f = ob.feet[0];
+  p.z = p.zone || { x0: f.x0 + 6, y0: f.y1, x1: f.x1 - 6, y1: f.y1 + 40 };
+  p.ob = ob; p.counted = counted; placeById[p.id] = p;
+  zones.push(p);
+}
+PLACES.forEach(p => addPlace(p, true));
+OTHER.forEach(p => addPlace(p, false));
+placeById.windmill.ob.draw = drawWindmill;
+placeById.mill.ob.draw = drawWatermill;
+
+/* ---------- villagers ---------- */
+const C = {
+  v1cloth: [[79,112,80],[104,134,89],[130,163,107],[170,192,138]], v1hair: [[119,119,110]],
+  v2coat: [[131,76,50],[133,77,55]], v2hair: [[179,107,61],[187,117,76],[213,143,82],[212,145,91]], v2skin: [[231,183,130],[234,188,133],[190,134,93]],
+  v3shirt: [[129,101,135],[150,118,158],[185,154,193],[212,185,215]], v3hair: [[89,74,66],[101,80,68]],
+};
+const SW = {
+  green4: [[78,118,82],[96,138,98],[134,176,126],[176,206,164]], red4: [[150,72,60],[172,90,74],[206,126,104],[232,170,150]],
+  navy4: [[52,72,120],[66,90,140],[98,128,176],[150,176,214]], yellow4: [[176,136,52],[196,156,62],[228,196,96],[244,222,150]],
+  brown4: [[84,62,44],[110,82,56],[140,106,70],[176,140,98]], black4: [[46,44,52],[62,60,70],[84,82,94],[118,116,128]],
+  blue4: [[53,90,120],[71,123,148],[101,157,183],[150,196,214]],
+  ginger2: [[170,96,56],[186,110,66]], grey2: [[170,166,160],[186,182,176]],
+  blackhair4: [[52,44,44],[60,50,50],[76,64,62],[78,66,64]], brownhair4: [[92,64,46],[100,70,52],[124,88,62],[124,90,66]], blonde4: [[196,160,80],[204,170,92],[232,204,120],[230,204,126]],
+  deepskin: [[176,122,84],[180,126,88],[134,90,62]], coatBlue: [[56,92,128],[60,96,134]], coatGreen: [[66,104,66],[70,108,70]], coatCream: [[214,200,160],[220,206,166]],
+};
+const PEOPLE = [
+  { id: 'tomas', b: 'v1', at: [44.6, 54.9], name: 'Old Tomas', role: 'retired teacher', lines: ['I learned my letters under that same banyan tree. The roots were a lot shorter then.', "The library has an old map with an X on it. I've never found what it marks."] },
+  { id: 'rosa', b: 'v2', at: [37.3, 28.6], name: 'Rosa', role: 'market stalls', lines: ['Apples, two for a coin! Just looking? Looking is free too.', 'The best wildflowers grow out past the fields. Bring me some if you find them.'] },
+  { id: 'mira', b: 'v3', at: [59.4, 65.5], name: 'Mira', role: 'innkeeper', lines: ['When the lighthouse blinks twice, the fishing boats are home safe.', "Stew's on the fire. Pull up a chair any time."] },
+  { id: 'nell', b: 'v3', sw: [['v3shirt', 'green4'], ['v3hair', 'ginger2']], at: [20.2, 44.6], name: 'Nell', role: 'gardener', lines: ['The greenhouse tomatoes are early this year. I talk to them, you know.', 'The bees from the hives keep my flowers happy.'] },
+  { id: 'finn', b: 'v2', sw: [['v2coat', 'coatBlue'], ['v2hair', 'blackhair4'], ['v2skin', 'deepskin']], at: [59.4, 33.9], name: 'Finn', role: 'fisher', lines: ['The fish bite best when the lighthouse starts blinking.', 'Caught one this big yesterday. Well. Maybe this big.'] },
+  { id: 'bram', b: 'v1', sw: [['v1cloth', 'brown4'], ['v1hair', 'black4']], at: [27.2, 63.7], name: 'Bram', role: 'blacksmith', lines: ['Mind the sparks! The forge is hot today.', "A good hoe lasts ten years. Hugo's last about ten weeks."] },
+  { id: 'pip', b: 'v2', sw: [['v2coat', 'coatCream'], ['v2hair', 'blonde4']], at: [36.8, 52.8], name: 'Pip', role: 'baker', lines: ['Cinnamon buns are gone, sorry! Come back at dawn.', 'Flour from the windmill, eggs from the coop. Bread takes the whole village.'] },
+  { id: 'ambrose', b: 'v1', sw: [['v1cloth', 'black4'], ['v1hair', 'grey2']], at: [12, 18.4], name: 'Father Ambrose', role: 'church', lines: ["Welcome, friend. The bell rings at six, if you'd like to hear it.", 'The coloured glass is older than anyone in the village.'] },
+  { id: 'odile', b: 'v3', sw: [['v3shirt', 'navy4'], ['v3hair', 'grey2']], at: [40, 26.6], name: 'Mayor Odile', role: 'town hall', lines: ['Mayor Odile, at your service. And yes, the clock is fast on purpose.', 'Have you read the notice board? The harvest fair is this Saturday.'] },
+  { id: 'hugo', b: 'v2', sw: [['v2coat', 'coatGreen'], ['v2hair', 'brownhair4'], ['v2skin', 'deepskin']], at: [19.6, 48.8], name: 'Hugo', role: 'farmer', lines: ['The pumpkins are nearly ready for the fair.', "That scarecrow hasn't scared a single crow. I like him anyway."] },
+  { id: 'wren', b: 'v3', sw: [['v3shirt', 'red4']], at: [42.2, 65], name: 'Wren', role: 'post office', lines: ['Letters, parcels, gossip. I deliver all three.', 'Someone at the inn gets a lot of letters from the seaside...'] },
+  { id: 'juniper', b: 'v3', sw: [['v3shirt', 'yellow4'], ['v3hair', 'ginger2']], at: [17, 31.8], path: [[17, 31.8], [30, 31.8]], name: 'Juniper', role: 'out for a walk', lines: ["Just out for a walk. Isn't it a lovely day?", 'Have you climbed up to the treehouse? The view is wonderful.'] },
+  { id: 'sam', b: 'v1', sw: [['v1cloth', 'blue4'], ['v1hair', 'brownhair4']], at: [40, 45], path: [[40, 45], [40, 60]], name: 'Sam', role: 'courier', lines: ["Can't stop, parcels to deliver!", 'Every road in Meadowbrook leads to the fountain, eventually.'] },
+];
+const peopleById = {};
+const people = PEOPLE.map(n => {
+  const ob = put(n.b + '_0', n.at[0], n.at[1], { foot: n.path ? [] : [[.2, .82, .8, .98]] });
+  ob.person = n; n.ob = ob; n.fx = n.at[0] * T; n.fy = n.at[1] * T; n.li = 0; n.pi = 1; n.wait = 1 + R() * 2;
+  peopleById[n.id] = n;
+  return n;
+});
+
+/* ---------- props ---------- */
+const P2 = (k, c, r, t = 'small', o = {}) => put(k, c, r, Object.assign({ t }, o));
+P2('graveyard', 6.5, 21.5, 'small', { foot: [[.02, .3, .98, .85]] });
+P2('well_small', 47, 11); P2('flagpole', 68.5, 12, 'small', { foot: [[.3, .86, .7, .98]] });
+P2('swing', 52, 18); P2('slide', 57.5, 18); P2('seesaw', 52, 25); P2('sandbox', 57.5, 25);
+P2('stall_fruit', 34.5, 27.8); P2('stall_veg', 45.5, 27.8); P2('stall_flower', 34.5, 37.6); P2('bench_big', 45.5, 37.4);
+P2('well', 34.5, 41.6); const coop = P2('coop', 23, 49); P2('haystacks', 22, 57);
+const hives = [P2('beehive', 13, 57.5), P2('beehive', 27.4, 10.6)];
+P2('scarecrow', 12, 50.6, 'small', { foot: [[.4, .85, .6, .98]] });
+P2('cart_horse', 16, 63, 'small', { foot: [[.02, .6, .98, .95]] });
+P2('patio', 63.4, 62.5, 'small', { foot: [[.05, .3, .95, .95]] });
+P2('mailbox', 13, 41.9); P2('signpost', 42.6, 41.6); P2('barrels', 29.2, 41.6); P2('crates', 37.2, 61.8);
+const fire = P2('campfire', 64.2, 26); P2('planter_p', 37.2, 39.2); P2('planter_y', 42.8, 39.2); P2('planter_v', 5, 41.8);
+[[9, 29.5], [29.5, 29.5], [50, 29.5], [65, 29.5], [38.2, 47], [41.8, 47], [38.2, 58], [41.8, 58]].forEach(([c, r]) => P2('lamp', c, r, 'small', { foot: [[.2, .85, .8, .98]] }));
+for (let c = 6.5; c < 19; c += 2) if (c < 11 || c > 13) P2('fence_h', c, 45.9, 'small', { foot: [[0, .5, 1, .9]] });
+const CROP = { 47: 'carrot4', 48: 'wheat4', 50: 'pumpkin4', 51: 'tomato4', 52: 'wheat3' };
+for (const r in CROP) for (let c = 7; c <= 17; c++) if (!(c >= 11 && c <= 12 && r >= 49 && r <= 51)) put(CROP[r], c + .5, +r + .9, { anim: 'sway' });
+
+/* ---------- animals that wander ---------- */
+const critters = [], critterById = {};
+function critter(k, area, o) {
+  const a = tz(...area); keepClear.push(a);
+  const ob = put(k, (a.x0 + a.x1) / 2 / T, (a.y0 + a.y1) / 2 / T, { anim: o.anim });
+  ob.cr = Object.assign({ area: a, speed: 24, hop: 2, w0: 1, w1: 3, wait: 0, lure: 0 }, o);
+  critters.push(ob); if (o.id) critterById[o.id] = ob;
+  return ob;
+}
+const CHICK = { id: 'chickens', name: 'Chickens', btn: 'Say hi to the chickens', lines: ['Bok bok?', 'One chicken stares at your shoes. The others ignore you completely.'] };
+for (let i = 0; i < 5; i++) critter('chicken', [19.6, 49.8, 26.4, 53.6], Object.assign({}, CHICK, { id: i ? 'chick' + i : 'chickens', anim: 'peck', speed: 26 }));
+critter('cow', [25.4, 44.6, 28.4, 48.2], { id: 'cow', name: 'Daisy', btn: 'Pat Daisy', lines: ['Mooo.', 'Daisy chews thoughtfully. She seems to like you.'], speed: 9, hop: 0, w0: 3, w1: 5 });
+critter('cat', [7, 42.3, 16, 44.7], { id: 'cat', name: 'Biscuit', btn: 'Pet Biscuit', lines: ['Biscuit slow-blinks at you. In cat, that means I love you.', 'Prrrp?'], speed: 30, w0: 2, w1: 4 });
+critter('dog', [51, 63.2, 64, 66], { id: 'dog', name: 'Pepper', btn: 'Pet Pepper', lines: ['Pepper wags so hard his whole body wiggles.', 'Woof! Pepper drops a stick at your feet.'], speed: 42 });
+critter('dog2', [31, 37.8, 48, 40.8], { id: 'corgi', name: 'Bun', btn: 'Pet Bun', lines: ['Bun the corgi does a happy little spin.', 'Bun sneezes, then looks very proud of it.'], speed: 36 });
+
+/* ---------- scattered nature ---------- */
+[[3, 44, 6.5, 62], [6, 54, 12, 62.5], [64, 51, 74, 63], [31, 12, 36.3, 24], [44, 10, 49, 24], [29, 9, 50, 13.4], [48, 13, 60.5, 26], [58, 29, 60, 35], [2.6, 29, 4, 32], [25.6, 9, 29.4, 12]].forEach(r => keepClear.push(tz(...r)));
+const taken = () => objs.map(o => ({ x0: o.x - 4, y0: o.y - 4, x1: o.x + o.w + 4, y1: o.y + o.h + 4 }))
+  .concat(zones.map(p => ({ x0: p.z.x0 - 16, y0: p.z.y0 - 8, x1: p.z.x1 + 16, y1: p.z.y1 + 24 })), keepClear);
+let occ = taken();
+const hits = (x0, y0, x1, y1) => occ.some(r => x0 < r.x1 && x1 > r.x0 && y0 < r.y1 && y1 > r.y0);
+const grassy = (x0, y0, x1, y1) => { for (let y = y0; y < y1; y += 12) for (let x = x0; x < x1; x += 12) if (at(Math.floor(x / T), Math.floor(y / T)) !== GR) return false; return at(Math.floor((x1 - 1) / T), Math.floor((y1 - 1) / T)) === GR; };
+const TREES = ['oak_round', 'oak_broad', 'pine_tiered', 'pine_slender', 'oak_round', 'pine_tiered', 'apple_tree'];
+const EDGE = ['oak_round', 'oak_broad', 'pine_tiered', 'pine_slender', 'pine_tiered', 'oak_round'];
+function scatter(list, n, t, minR = 4, maxR = ROWS - 4) {
+  for (let i = 0; i < n; i++) {
+    const k = pick(list), s = SP[k], w = s[3] - s[1], h = s[4] - s[2];
+    const cx = 3.6 * T + R() * (WW - 7.2 * T), by = minR * T + R() * (maxR - minR) * T;
+    const x = cx - w / 2, y = by - h;
+    if (!grassy(x + w * .2, y + h * .55, x + w * .8, by)) continue;
+    if (hits(x, y + (t === 'tree' ? h * .35 : 0), x + w, by)) continue;
+    const ob = put(k, cx / T, by / T, { t, flip: R() < .5 });
+    occ.push({ x0: ob.x, y0: ob.y + ob.h * .3, x1: ob.x + ob.w, y1: ob.y + ob.h });
+  }
+}
+for (let x = 10; x < WW + 40; x += 42) { put(pick(EDGE), x / T, 1.5 + R() * .5, { t: 'tree' }); put(pick(EDGE), (x + 21) / T, 2.6 + R() * .6, { t: 'tree' }); put(pick(EDGE), (x + 8) / T, 0.6, { t: 'deco' }); }
+for (let x = 10; x < WW + 40; x += 42) { if (x > 36 * T && x < 44 * T) continue; put(pick(EDGE), x / T, 68.5 + R() * .5, { t: 'tree' }); put(pick(EDGE), (x + 21) / T, 69.8, { t: 'deco' }); }
+for (let y = 3.2 * T; y < 68 * T; y += 40) { put(pick(EDGE), 0.7, y / T, { t: 'deco' }); put(pick(EDGE), 1.9 + R() * .4, (y + 20) / T, { t: 'tree' }); put(pick(EDGE), 78.3, y / T, { t: 'deco' }); put(pick(EDGE), 77.1 - R() * .4, (y + 20) / T, { t: 'tree' }); }
+occ = taken();
+scatter(TREES, 260, 'tree');
+scatter(['bush_round', 'bush_low', 'bush_berry'], 120, 'small');
+scatter(['fl_pink', 'fl_white', 'fl_yellow', 'fl_purple'], 150, 'deco');
+scatter(['rock_s', 'rock_m', 'rock_l', 'boulder'], 30, 'small');
+scatter(['mushroom', 'stump', 'log', 'stepstones'], 18, 'small');
+const inside = o => o.x > 3.4 * T && o.x + o.w < WW - 3.4 * T && o.base > 4.2 * T && o.base < WH - 2.6 * T;
+const appleTrees = objs.filter(o => o.k === 'apple_tree' && inside(o));
+const flowers = objs.filter(o => o.k.startsWith('fl_') && inside(o));
+const leafTrees = objs.filter(o => o.k === 'oak_round' || o.k === 'oak_broad' || o.k === 'apple_tree');
+objs.forEach((o, i) => o.i = i);
+
+/* ---------- state ---------- */
+const P = { x: 10 * T, y: 42.6 * T, dir: 'front', t: 0, moving: false, pose: null };
+let visited = [];
+try { visited = JSON.parse(localStorage.getItem('meadowbrook-visited') || '[]').filter(id => PLACES.some(p => p.id === id)); } catch (e) {}
+const keys = {}; let jx = 0, jy = 0, stickId = null, sox = 0, soy = 0, modal = null, near = null, scale = 2;
+const startAt = PLACES.find(p => p.id === Q.get('at')); placeAt(startAt || PLACES[0]); P.dir = 'front';
+function placeAt(p) { P.x = (p.z.x0 + p.z.x1) / 2; P.y = Math.min(p.z.y1 - 2, (p.z.y0 + p.z.y1) / 2 + 6); P.dir = 'back'; }
+
+/* ---------- collisions ---------- */
+function blocked(x, y) {
+  if (x < 3.2 * T || x > WW - 3.2 * T || y < 3.7 * T || y > WH - 2.4 * T) return true;
+  const x0 = x - 8, y0 = y - 6, x1 = x + 8, y1 = y;
+  for (const [px, py] of [[x0, y0], [x1, y0], [x0, y1 - 1], [x1, y1 - 1]]) if (at(Math.floor(px / T), Math.floor(py / T)) === WA) return true;
+  for (const s of solids) if (x0 < s.x1 && x1 > s.x0 && y0 < s.y1 && y1 > s.y0) return true;
+  return false;
+}
+function critterOk(x, y) {
+  if (at(Math.floor(x / T), Math.floor(y / T)) !== GR && at(Math.floor(x / T), Math.floor(y / T)) !== PA) return false;
+  for (const s of solids) if (x - 6 < s.x1 && x + 6 > s.x0 && y - 4 < s.y1 && y > s.y0) return false;
+  return true;
+}
+function setPos(ob, fx, fy) { ob.x = Math.round((fx - ob.w / 2) / 2) * 2; ob.y = Math.round((fy - ob.h) / 2) * 2; ob.base = fy; }
+critters.forEach(o => {
+  const c = o.cr, a = c.area;
+  for (let i = 0; i < 40; i++) { c.fx = a.x0 + rand() * (a.x1 - a.x0); c.fy = a.y0 + rand() * (a.y1 - a.y0); if (critterOk(c.fx, c.fy)) break; }
+  c.tx = c.fx; c.ty = c.fy; c.wait = rand() * 2; setPos(o, c.fx, c.fy);
+});
+
+/* ---------- tasks ---------- */
+const ROUND_MS = 15 * 60 * 1000;
+const TASKS = [
+  { id: 'seeds', title: 'Seeds for Nell', steps: [
+    { p: 'store', btn: 'Pick up a seed bag', item: 'i_seeds', hint: 'Pick up a seed bag at the general store', say: 'The shopkeeper hands you a bag of marigold seeds. Nell is waiting by the greenhouse.' },
+    { n: 'nell', btn: 'Give Nell the seeds', hint: 'Give the seeds to Nell by the greenhouse', say: 'Marigolds! They go right by the greenhouse door. Thank you!' }] },
+  { id: 'rod', title: 'A fishing rod for Finn', steps: [
+    { p: 'store', btn: 'Pick up a fishing rod', item: 'i_rod', hint: 'Pick up a fishing rod at the general store', say: "A brand new rod, wrapped in brown paper. Finn's waiting by the lake." },
+    { n: 'finn', btn: 'Give Finn the rod', hint: 'Take it to Finn by the lake', say: 'Finally! My old one snapped on a fish this big. Well, maybe this big.' }] },
+  { id: 'wood', title: 'Firewood for the forge', steps: [
+    { p: 'barn', btn: 'Grab some firewood', item: 'i_wood', hint: 'Collect firewood from the barn', say: "You load up an armful of dry logs. Bram's forge always needs more." },
+    { n: 'bram', btn: 'Hand Bram the firewood', hint: 'Take it to Bram by the forge', say: "That'll keep the forge hot till supper. Much obliged." }] },
+  { id: 'cowapple', title: 'An apple for Daisy', steps: [
+    { m: 'apple', btn: 'Pick an apple', item: 'i_apple', hint: 'Pick an apple from any apple tree', say: 'A shiny red apple. Daisy is going to love this.' },
+    { a: 'cow', btn: 'Give Daisy the apple', hint: 'Give it to Daisy the cow by the barn', say: 'Crunch, crunch. Daisy gives a happy, very loud moo.' }] },
+  { id: 'fish', title: 'Supper for Biscuit', steps: [
+    { p: 'dock', btn: 'Cast a line', pose: 'fish', item: 'i_fish', hint: 'Catch a fish at the dock', say: 'A little silver fish! Biscuit is going to be thrilled.' },
+    { a: 'cat', btn: 'Give Biscuit the fish', hint: 'Find Biscuit the cat by your cottage', say: 'Biscuit purrs so loudly the chickens look over.' }] },
+  { id: 'letter', title: 'A letter for Mira', steps: [
+    { p: 'post', btn: 'Collect the letter', item: 'heart', hint: 'Collect a letter at the post office', say: "Wren hands you a pink envelope with a heart on it. It's for Mira at the inn." },
+    { n: 'mira', btn: 'Give Mira the letter', hint: 'Deliver it to Mira at the inn', say: "Oh! It's from my sister by the sea. Thank you, love." }] },
+  { id: 'water', title: 'Water the crops', steps: [
+    { z: 'field', btn: 'Water the crops', pose: 'water', hint: 'Walk into the crop field by your cottage', say: 'Pumpkins, carrots, wheat and tomatoes, all watered. The soil smells wonderful.' }] },
+  { id: 'bell', title: 'Ring the school bell', steps: [
+    { p: 'school', btn: 'Ring the school bell', hint: 'Go to the village school', say: 'DING DONG! Somewhere, a dozen children cheer.' }] },
+  { id: 'candle', title: 'Light a candle', steps: [
+    { p: 'shrine', btn: 'Light a candle', hint: 'Visit the little shrine up north', say: 'The little flame flickers, then settles. It feels peaceful here.' }] },
+  { id: 'feed', title: 'Feed the chickens', steps: [
+    { z: 'coop', btn: 'Scatter some grain', hint: 'Go to the chicken coop by the field', say: 'The chickens come running from every direction. Peck, peck, peck.', fx: 'chickens' }] },
+  { id: 'apples', title: 'Pick 3 apples', steps: [
+    { m: 'apple', need: 3, btn: 'Pick an apple', hint: 'Pick apples from three different apple trees', say: 'Into the basket it goes.' }] },
+  { id: 'flowers', title: "Flowers for Rosa's stall", steps: [
+    { m: 'flower', need: 4, btn: 'Pick the flowers', item: 'fl_pink', hint: 'Gather 4 bunches of wildflowers', say: 'A pretty bunch is coming together.' },
+    { n: 'rosa', btn: 'Give Rosa the flowers', hint: 'Take them to Rosa in the market square', say: 'These will sell before lunch! You have a good eye.' }] },
+  { id: 'ambrose', title: 'Visit Father Ambrose', steps: [
+    { n: 'ambrose', btn: 'Say hello', hint: 'Find Father Ambrose by the stone church', say: 'Bless you for stopping by. Most people only come for the bell.' }] },
+  { id: 'gem', title: 'The lost gem', steps: [
+    { p: 'treehouse', btn: 'Search the treehouse', item: 'i_gem', hint: 'Search the treehouse in the east woods', say: 'Under a pile of comics you find a teal gem. The library has been looking for it.' },
+    { p: 'library', btn: 'Return the gem', hint: 'Return it to the library', say: 'The librarian gasps. Our missing gem! It goes right back in the display case.' }] },
+  { id: 'class', title: 'Help at the banyan school', steps: [
+    { p: 'banyan', btn: 'Help with the lesson', hint: 'Go to the banyan tree school', say: 'You hand out slates and help count the hanging roots. The answer is forty-two.' }] },
+  { id: 'bread', title: "Pay for Tomas's bread", steps: [
+    { n: 'tomas', btn: "Take Tomas's coin", item: 'coin', hint: 'Talk to Old Tomas by the library', say: "Would you pay Pip for my bread? My knees aren't what they were." },
+    { n: 'pip', btn: 'Pay Pip', hint: 'Pay Pip outside the bakery', say: 'Tell Tomas his loaf is on the house next week!' }] },
+  { id: 'hoe', title: 'A new hoe for Hugo', steps: [
+    { n: 'bram', btn: 'Collect the hoe', item: 'i_hoe', hint: 'Collect a hoe from Bram at the forge', say: 'Freshly sharpened. Bram says Hugo bends one every spring.' },
+    { n: 'hugo', btn: 'Give Hugo the hoe', hint: 'Take it to Hugo by the crop field', say: 'Brand new! I promise to look after this one.' }] },
+  { id: 'news', title: 'News for the mayor', steps: [
+    { p: 'notice', btn: 'Copy the notices', hint: 'Read the notice board by the town hall', say: 'You jot down every notice. Mayor Odile likes to stay up to date.' },
+    { n: 'odile', btn: 'Tell Odile the news', hint: 'Tell Mayor Odile in the market square', say: 'A lost cat AND a harvest fair? Busy week. Thank you!' }] },
+];
+const TZ = { field: tz(6.2, 46.2, 18.8, 53.9), coop: { x0: coop.feet[0].x0 - 10, y0: coop.feet[0].y1, x1: coop.feet[0].x1 + 10, y1: coop.feet[0].y1 + 44 } };
+const TZNAME = { field: 'Crop field', coop: 'Chicken coop' };
+const taskById = Object.fromEntries(TASKS.map(t => [t.id, t]));
+const targetKey = st => st.p ? 'p:' + st.p : st.n ? 'n:' + st.n : st.a ? 'a:' + st.a : st.z ? 'z:' + st.z : 'm:' + st.m;
+let TS = { round: -1, tasks: [], total: 0, picked: [] };
+try { const s = JSON.parse(localStorage.getItem('meadowbrook-tasks') || 'null'); if (s && Array.isArray(s.tasks)) TS = s; } catch (e) {}
+const roundNow = () => Math.floor(Date.now() / ROUND_MS);
+function newRound(r) {
+  const rr = mul(r * 7919 + 17), pool = [...TASKS].sort(() => rr() - .5), chosen = [], used = new Set();
+  const forced = (Q.get('tasks') || '').split(',').filter(id => taskById[id]);
+  for (const t of forced.length ? forced.map(id => taskById[id]) : pool) {
+    const ks = t.steps.map(targetKey);
+    if (ks.some(k => used.has(k))) continue;
+    ks.forEach(k => used.add(k)); chosen.push(t); if (chosen.length === 3) break;
+  }
+  TS.round = r; TS.picked = []; TS.tasks = chosen.map(t => ({ id: t.id, step: 0, n: 0, done: false, item: null }));
+  flowers.forEach(f => f.hidden = false);
+  saveTasks();
+}
+function saveTasks() { try { localStorage.setItem('meadowbrook-tasks', JSON.stringify(TS)); } catch (e) {} }
+function stepOf(t) { return t.done ? null : taskById[t.id].steps[t.step]; }
+function targetPos(st) {
+  if (st.p) { const p = placeById[st.p]; return { x: (p.z.x0 + p.z.x1) / 2, y: p.z.y0 - 6, head: p.z.y0 - 64, name: p.name }; }
+  if (st.n) { const n = peopleById[st.n]; return { x: n.fx, y: n.fy, head: n.fy - 56, name: n.name }; }
+  if (st.a) { const o = critterById[st.a]; return { x: o.cr.fx, y: o.cr.fy, head: o.cr.fy - o.h - 12, name: o.cr.name }; }
+  if (st.z) { const z = TZ[st.z]; return { x: (z.x0 + z.x1) / 2, y: (z.y0 + z.y1) / 2, head: z.y0 - 24, name: TZNAME[st.z] }; }
+  const o = nearestMulti(st.m, 1e9); return o ? { x: o.x + o.w / 2, y: o.base, head: o.y - 4, name: st.m === 'apple' ? 'Apple tree' : 'Wildflowers' } : null;
+}
+function nearestMulti(m, maxD) {
+  let best = null, bd = maxD;
+  for (const o of m === 'apple' ? appleTrees : flowers) {
+    if (o.hidden || TS.picked.includes(o.i)) continue;
+    const d = dist(P.x, P.y, o.x + o.w / 2, o.base + (m === 'apple' ? 8 : 0));
+    if (d < bd) { bd = d; best = o; }
+  }
+  return best;
+}
+function stepHere(st) {
+  if (st.p) { const z = placeById[st.p].z; return P.x > z.x0 && P.x < z.x1 && P.y > z.y0 && P.y < z.y1 + 4; }
+  if (st.n) { const n = peopleById[st.n]; return dist(P.x, P.y, n.fx, n.fy) < 50; }
+  if (st.a) { const o = critterById[st.a]; return dist(P.x, P.y, o.cr.fx, o.cr.fy) < 46; }
+  if (st.z) { const z = TZ[st.z]; return P.x > z.x0 && P.x < z.x1 && P.y > z.y0 && P.y < z.y1; }
+  return nearestMulti(st.m, st.m === 'apple' ? 46 : 32);
+}
+function doStep(t) {
+  const def = taskById[t.id], st = def.steps[t.step], here = stepHere(st), tp = targetPos(st);
+  const title = st.m ? (st.m === 'apple' ? 'Apple tree' : 'Wildflowers') : tp.name;
+  const finish = () => {
+    if (st.m && here && here.i != null) { TS.picked.push(here.i); if (st.m === 'flower') here.hidden = true; }
+    if (st.p && placeById[st.p].counted && !visited.includes(st.p)) { visited.push(st.p); setCount(); try { localStorage.setItem('meadowbrook-visited', JSON.stringify(visited)); } catch (e) {} }
+    if (st.fx === 'chickens') critters.forEach(o => { if (o.k === 'chicken') { o.cr.lure = 6; o.cr.wait = 0; } });
+    t.n++;
+    if (st.need && t.n < st.need) { say(title, st.say, t.n + ' of ' + st.need); saveTasks(); renderTasks(); return; }
+    t.n = 0; t.step++; if (st.item) t.item = st.item;
+    let stamp;
+    if (t.step >= def.steps.length) {
+      t.done = true; t.item = null; TS.total++;
+      const n = TS.tasks.filter(x => x.done).length;
+      stamp = n === TS.tasks.length ? 'All three done! New tasks at ' + nextTime() : 'Task done · ' + n + ' of ' + TS.tasks.length;
+      burst(P.x, P.y - 24);
+    } else { const h = def.steps[t.step].hint; stamp = 'Next: ' + h[0].toLowerCase() + h.slice(1); }
+    say(title, st.say, stamp); saveTasks(); renderTasks();
+  };
+  if (st.pose) { P.pose = st.pose; modal = 'pose'; act.hidden = true; stopStick(); setTimeout(() => { P.pose = null; modal = null; finish(); }, 1700); }
+  else finish();
+}
+const fmt2 = n => String(n).padStart(2, '0');
+function nextTime() { const d = new Date((TS.round + 1) * ROUND_MS); return d.getHours() + ':' + fmt2(d.getMinutes()); }
+const iconCache = {};
+function iconURL(k) { if (!iconCache[k]) { const c = sprCanvas(k); iconCache[k] = c.toDataURL(); } return iconCache[k]; }
+function renderTasks() {
+  const list = $('tlist'); list.textContent = '';
+  TS.tasks.forEach(t => {
+    const def = taskById[t.id], st = stepOf(t), li = document.createElement('li');
+    if (t.done) li.className = 'done';
+    const box = document.createElement('span'); box.className = 'box'; li.appendChild(box);
+    const tx = document.createElement('span'), tt = document.createElement('span'), th = document.createElement('span');
+    tt.className = 'tt'; th.className = 'th'; tt.textContent = def.title;
+    if (!t.done) th.textContent = st.hint + (st.need ? ' (' + t.n + ' of ' + st.need + ')' : '');
+    tx.append(tt); if (!t.done) tx.append(th); li.appendChild(tx);
+    if (t.item && !t.done) { const im = document.createElement('img'); im.src = iconURL(t.item); im.alt = 'Carrying'; im.title = 'Carrying'; li.appendChild(im); }
+    list.appendChild(li);
+  });
+  $('tasksN').textContent = 'Tasks ' + TS.tasks.filter(t => t.done).length + ' / ' + TS.tasks.length;
+}
+let tmLast = '';
+function tickTasks() {
+  const r = roundNow();
+  if (r !== TS.round) {
+    const first = TS.round === -1; newRound(r); renderTasks();
+    if (!first) { toast('New tasks are here!'); $('tasks').classList.remove('closed'); $('tasksHead').setAttribute('aria-expanded', 'true'); }
+  }
+  const left = Math.max(0, (TS.round + 1) * ROUND_MS - Date.now()), s = Math.ceil(left / 1000);
+  const label = 'new in ' + Math.floor(s / 60) + ':' + fmt2(s % 60);
+  if (label !== tmLast) { tmLast = label; $('tasksTm').textContent = label; }
+}
+let toastT = 0;
+function toast(msg) { const el = $('toast'); el.textContent = msg; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 2600); }
+$('tasksHead').onclick = () => { const c = $('tasks').classList.toggle('closed'); $('tasksHead').setAttribute('aria-expanded', String(!c)); try { localStorage.setItem('meadowbrook-tasks-closed', c ? '1' : ''); } catch (e) {} };
+try { const sv = localStorage.getItem('meadowbrook-tasks-closed'); if (sv || (sv === null && innerHeight < 500)) $('tasks').classList.add('closed'), $('tasksHead').setAttribute('aria-expanded', 'false'); } catch (e) {}
+
+/* ---------- sprite helpers ---------- */
+function sprCanvas(k) {
+  const s = SP[k], c = document.createElement('canvas'); c.width = s[3] - s[1]; c.height = s[4] - s[2];
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(img[s[0]], s[1], s[2], c.width, c.height, 0, 0, c.width, c.height);
+  return c;
+}
+function drawSp(c, k, x, y, flip) {
+  const s = SP[k], w = s[3] - s[1], h = s[4] - s[2];
+  if (flip) { c.save(); c.translate(x + w, y); c.scale(-1, 1); c.drawImage(img[s[0]], s[1], s[2], w, h, 0, 0, w, h); c.restore(); }
+  else c.drawImage(img[s[0]], s[1], s[2], w, h, x, y, w, h);
+}
+function recolor(k, swaps) {
+  const c = sprCanvas(k); if (!swaps) return c;
+  const x = c.getContext('2d'), d = x.getImageData(0, 0, c.width, c.height), m = new Map();
+  swaps.forEach(([from, to]) => C[from].forEach((rgb, i) => { const t2 = SW[to][Math.min(i, SW[to].length - 1)]; m.set(rgb.join(','), t2); }));
+  for (let i = 0; i < d.data.length; i += 4) { const t2 = m.get(d.data[i] + ',' + d.data[i + 1] + ',' + d.data[i + 2]); if (t2) { d.data[i] = t2[0]; d.data[i + 1] = t2[1]; d.data[i + 2] = t2[2]; } }
+  x.putImageData(d, 0, 0); return c;
+}
+// pixel-true rotation: work at art resolution (1 art pixel = 2 world px), rotate 4x up, sample back down
+function spinFrames(k, hx, hy, n, maskR) {
+  const s = SP[k], w = s[3] - s[1], h = s[4] - s[2], aw = w / 2, ah = h / 2;
+  const src = document.createElement('canvas'); src.width = aw; src.height = ah;
+  const sx = src.getContext('2d'); sx.imageSmoothingEnabled = false; sx.drawImage(img[s[0]], s[1], s[2], w, h, 0, 0, aw, ah);
+  if (maskR) { sx.globalCompositeOperation = 'destination-in'; sx.beginPath(); sx.arc(hx / 2, hy / 2, maskR / 2, 0, 7); sx.fill(); }
+  const rad = Math.ceil(Math.max(...[[0, 0], [aw, 0], [0, ah], [aw, ah]].map(([a, b]) => Math.hypot(a - hx / 2, b - hy / 2)))) + 1, S = rad * 2;
+  const up = document.createElement('canvas'); up.width = up.height = S * 4; const ux = up.getContext('2d');
+  const frames = [];
+  for (let i = 0; i < n; i++) {
+    ux.setTransform(1, 0, 0, 1, 0, 0); ux.clearRect(0, 0, S * 4, S * 4); ux.imageSmoothingEnabled = false;
+    ux.translate(S * 2, S * 2); ux.rotate(i / n * Math.PI * 2); ux.scale(4, 4); ux.drawImage(src, -hx / 2, -hy / 2);
+    const f = document.createElement('canvas'); f.width = f.height = S; const fx = f.getContext('2d'); fx.imageSmoothingEnabled = false;
+    fx.drawImage(up, 0, 0, S * 4, S * 4, 0, 0, S, S); frames.push(f);
+  }
+  return { frames, S };
+}
+let SAILS, WHEEL;
+function drawWindmill(c, ob, t) {
+  const [, x0, y0] = SP.windmill, ox = ob.x - x0, oy = ob.y - y0;
+  drawSp(c, 'wm_shadow', ox + SP.wm_shadow[1], oy + SP.wm_shadow[2]);
+  drawSp(c, 'wm_body', ox + 146, oy + 36);
+  const f = SAILS.frames[Math.floor(t * 5) % SAILS.frames.length];
+  c.drawImage(f, ox + 96 + 96 - SAILS.S, oy + 30 + 74 - SAILS.S, SAILS.S * 2, SAILS.S * 2);
+}
+function drawWatermill(c, ob, t) {
+  const [, x0, y0] = SP.watermill, ox = ob.x - x0, oy = ob.y - y0;
+  drawSp(c, 'mill_stream', ox + 472, oy + 198);
+  drawSp(c, 'mill_house', ox + 442, oy + 60);
+  const f = WHEEL.frames[Math.floor(t * 4) % WHEEL.frames.length];
+  c.drawImage(f, ox + 610 + 44 - WHEEL.S, oy + 116 + 46 - WHEEL.S, WHEEL.S * 2, WHEEL.S * 2);
+}
+
+/* ---------- ambient life ---------- */
+const parts = [];
+const flies = Array.from({ length: 16 }, (_, i) => ({ x: (6 + R() * 66) * T, y: (6 + R() * 58) * T, ph: R() * 9, k: R() < .5 ? 1 : -1 }));
+const bees = [];
+hives.forEach(h => { for (let i = 0; i < 6; i++) bees.push({ hx: h.x + h.w / 2, hy: h.y + h.h * .35, a: R() * 7, r: 10 + R() * 50, sp: (.8 + R()) * (R() < .5 ? 1 : -1), ph: R() * 9 }); });
+const chim = [['bakery', 158, 40], ['blacksmith', 417, 26], ['inn', 513, 272], ['cottage', 137, 16]].map(([k, sx, sy]) => {
+  const o = objs.find(o => o.k === k); return { x: o.x + sx - SP[k][1], y: o.y + sy - SP[k][2], next: rand() * 2 };
+});
+const lh = placeById.lighthouse.ob, lamp = { x: lh.x + 580 - SP.lighthouse[1], y: lh.y + 292 - SP.lighthouse[2] };
+const ripples = [];
+for (let r = 36; r < 50; r++) for (let c = 61; c < 75; c++) if (R() < .07) ripples.push({ c, r, ph: R() * 7 });
+let fishT = 3, leafT = 1, view = { x: 0, y: 0, w: 1, h: 1 };
+function spawn(p) { parts.push(Object.assign({ age: 0, a: 1 }, p)); }
+function burst(x, y) { for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28; spawn({ k: 'spark0', x, y, vx: Math.cos(a) * 46, vy: Math.sin(a) * 46 - 10, life: .9, fadeIn: 0 }); } }
+function ambient(dt, t) {
+  for (const ch of chim) { ch.next -= dt; if (ch.next <= 0) { ch.next = .9 + rand() * .8; spawn({ k: rand() < .5 ? 'puff_s' : 'puff', x: ch.x - 8 + rand() * 4, y: ch.y - 10, vx: 4 + rand() * 4, vy: -12 - rand() * 5, life: 2.8, smoke: 1 }); } }
+  leafT -= dt;
+  if (leafT <= 0) {
+    leafT = .5 + rand() * .7;
+    const vis = leafTrees.filter(o => o.x < view.x + view.w && o.x + o.w > view.x && o.y < view.y + view.h && o.base > view.y);
+    if (vis.length) { const o = vis[Math.floor(rand() * vis.length)]; spawn({ k: 'leaf' + Math.floor(rand() * 3), x: o.x + 10 + rand() * (o.w - 20), y: o.y + o.h * .25 + rand() * o.h * .3, vx: 0, vy: 16, life: 3.2, leaf: rand() * 6, fadeIn: .3 }); }
+  }
+  fishT -= dt;
+  if (fishT <= 0) {
+    fishT = 3 + rand() * 4;
+    const x = (61.5 + rand() * 12) * T, y = (37 + rand() * 11) * T;
+    if (!(x > 59 * T && x < 69 * T && y < 41 * T) && !(x > 66 * T && y > 43 * T)) spawn({ fish: 1, x, y, dir: rand() < .5 ? 1 : -1, life: 1.6 });
+  }
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]; p.age += dt;
+    if (p.age >= p.life) { parts.splice(i, 1); continue; }
+    if (p.vx != null) { p.x += p.vx * dt; p.y += p.vy * dt; }
+    if (p.k === 'spark0') { p.vx *= .92; p.vy *= .92; }
+  }
+  for (const b of bees) b.a += b.sp * dt * 1.6;
+}
+function drawParts(c, t, under) {
+  for (const p of parts) {
+    const u = p.age / p.life;
+    if (p.fish) {
+      if (!under) continue;
+      if (u < .12) drawSp(c, 'splash0', p.x - 12, p.y - 12);
+      else if (u < .62) { const q = (u - .12) / .5, w = spw('jumpfish'), h = sph('jumpfish'); c.save(); c.globalAlpha = 1; drawSp(c, 'jumpfish', p.x + p.dir * (q - .5) * 30 - w / 2, p.y - Math.sin(q * Math.PI) * 30 - h, p.dir < 0); c.restore(); }
+      else if (u < .8) drawSp(c, 'splash1', p.x + p.dir * 15 - 15, p.y - 26);
+      else drawSp(c, 'splash2', p.x + p.dir * 15 - 14, p.y - 22);
+      continue;
+    }
+    if (under) continue;
+    c.globalAlpha = p.smoke ? Math.min(1, u * 5) * (1 - u) * .85 : p.fadeIn ? Math.min(1, p.age / p.fadeIn) * (1 - Math.max(0, u - .7) / .3) : 1 - u;
+    const sway = p.leaf != null ? Math.sin(p.age * 2.4 + p.leaf) * 9 : 0;
+    drawSp(c, p.k, Math.round(p.x + sway), Math.round(p.y), p.leaf != null && Math.sin(p.age * 2.4 + p.leaf) < 0);
+    c.globalAlpha = 1;
+  }
+}
+function drawBees(c, t) {
+  for (const b of bees) {
+    const r = b.r + Math.sin(t * .7 + b.ph) * 14, x = Math.round((b.hx + Math.cos(b.a) * r + Math.sin(t * 7 + b.ph) * 3) / 2) * 2, y = Math.round((b.hy + Math.sin(b.a) * r * .55 + Math.cos(t * 5 + b.ph) * 3) / 2) * 2;
+    c.fillStyle = '#4a3523'; c.fillRect(x - 3, y, 6, 4);
+    c.fillStyle = '#dfb955'; c.fillRect(x - 1, y, 2, 4); c.fillRect(x - 3, y, 2, 2);
+    if (Math.floor(t * 18 + b.ph) % 2) { c.fillStyle = 'rgba(250,244,222,.9)'; c.fillRect(x - 2, y - 2, 4, 2); }
+  }
+}
+function drawFlies(c, t) {
+  const s = SP.butterfly, w = s[3] - s[1], h = s[4] - s[2];
+  for (const b of flies) {
+    const x = b.x + Math.sin(t * .11 * b.k + b.ph) * 150 + Math.sin(t * .9 + b.ph) * 22, y = b.y + Math.sin(t * .08 + b.ph * 1.7) * 100 + Math.sin(t * 1.3 + b.ph * 2) * 14;
+    if (x < view.x - 40 || x > view.x + view.w + 40 || y < view.y - 40 || y > view.y + view.h + 40) continue;
+    const k = .3 + .7 * Math.abs(Math.cos(t * 9 + b.ph));
+    c.drawImage(img[s[0]], s[1], s[2], w, h, x - w * k / 4, y, w * k / 2, h / 2);
+  }
+}
+function drawLamp(c, t) {
+  const p = t % 5, on = (p < .3) || (p > .6 && p < .9);
+  if (!on || lamp.x < view.x - 40 || lamp.x > view.x + view.w + 40 || lamp.y < view.y - 40 || lamp.y > view.y + view.h + 40) return;
+  for (const [R2, a, col] of [[22, .22, '255,214,110'], [14, .4, '255,226,140'], [7, .9, '255,246,200']]) {
+    c.fillStyle = 'rgba(' + col + ',' + a + ')';
+    for (let y = -R2; y <= R2; y += 2) { const hw = Math.floor(Math.sqrt(R2 * R2 - y * y) / 2) * 2; c.fillRect(lamp.x - hw, lamp.y + y, hw * 2, 2); }
+  }
+}
+
+/* ---------- rendering ---------- */
+let gc, mmReady = false;
+function buildGround() {
+  gc = document.createElement('canvas'); gc.width = WW; gc.height = WH;
+  const gx = gc.getContext('2d'), A = img.a1_terrain;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const t = g[r * COLS + c]; let s;
+    if (t === GR) { const q = R(); s = q < .07 ? [64, 16] : q < .1 ? [112, 16] : q < .12 ? [160, 16] : [16, 16]; }
+    else if (t === PA) s = auto(c, r, PA, PATH) || [312, 104];
+    else if (t === DI) s = auto(c, r, DI, DIRT) || (r % 3 === 1 ? [304, 16] : [256, 16]);
+    else s = [waterTile(c, r), 200];
+    gx.drawImage(A, s[0], s[1], 32, 32, c * T, r * T, 32, 32);
+  }
+}
+const pcv = {};
+function drawObj(c, ob, t) {
+  if (ob.hidden) return;
+  if (ob.draw) return ob.draw(c, ob, t);
+  let sh = ob.sh, sx = ob.sx, sy = ob.sy, w = ob.w, h = ob.h, dy = 0, flip = ob.flip;
+  if (ob.person) {
+    const n = ob.person, f = n.moving ? 1 + Math.floor(t * 6 + ob.ph) % 2 : (Math.floor(t * 1.1 + ob.ph) % 5 === 0 ? 1 : 0), cv2 = pcv[n.id][f];
+    c.drawImage(cv2, Math.round((ob.x + (ob.w - cv2.width) / 2) / 2) * 2, ob.y + ob.h - cv2.height);
+    return;
+  }
+  if (ob.cr) {
+    if (ob.moving && ob.cr.hop) dy = -(Math.floor(t * 9 + ob.ph) % 2) * ob.cr.hop;
+    else if (ob.anim === 'peck') dy = Math.sin(t * 2.6 + ob.ph) > .8 ? 2 : 0;
+  }
+  const x = ob.x + (ob.w - w) / 2, y = ob.y + (ob.h - h) + dy;
+  if (flip) { c.save(); c.translate(x + w, y); c.scale(-1, 1); c.drawImage(img[sh], sx, sy, w, h, 0, 0, w, h); c.restore(); }
+  else c.drawImage(img[sh], sx, sy, w, h, x, y, w, h);
+}
+function drawPlayer(c) {
+  const x = Math.round(P.x / 2) * 2, y = Math.round(P.y / 2) * 2;
+  c.fillStyle = 'rgba(38,46,24,.28)'; c.beginPath(); c.ellipse(x, y - 1, 11, 4, 0, 0, 7); c.fill();
+  if (P.pose) { const k = P.pose === 'water' ? 'f_water' : 'f_fish', s = SP[k]; c.drawImage(img[s[0]], s[1], s[2], s[3] - s[1], s[4] - s[2], x - 16, y - (s[4] - s[2]) + 2, s[3] - s[1], s[4] - s[2]); return; }
+  const f = P.moving ? Math.floor(P.t * 8) % 4 : 0, s = SP['f_' + P.dir + f];
+  c.drawImage(img[s[0]], s[1], s[2], 32, 48, x - 16, y - 46, 32, 48);
+}
+function taskTargets() {
+  const out = [];
+  for (const t of TS.tasks) {
+    const st = stepOf(t); if (!st) continue;
+    if (st.m) {
+      for (const o of st.m === 'apple' ? appleTrees : flowers) if (!o.hidden && !TS.picked.includes(o.i)) out.push({ x: o.x + o.w / 2, y: st.m === 'apple' ? o.y + 10 : o.y - 6, multi: 1, fx: o.x + o.w / 2, fy: o.base });
+    } else { const p = targetPos(st); out.push({ x: p.x, y: p.head, fx: p.x, fy: p.y }); }
+  }
+  return out;
+}
+function drawMarkers(c, t, tg) {
+  const b = Math.round(Math.sin(t * 4) * 2) * 2;
+  for (const m of tg) {
+    if (m.x < view.x - 30 || m.x > view.x + view.w + 30 || m.y < view.y - 40 || m.y > view.y + view.h + 40) continue;
+    if (m.multi) { if (Math.floor(t * 2.5 + m.x) % 3 !== 0) drawSp(c, 'spark0', m.x - 8, m.y + b); }
+    else drawSp(c, 'bubble', m.x - 16, m.y - 30 + b);
+  }
+}
+function drawEdgeArrows(tg, s, ox, oy) {
+  const W = cv.width, H = cv.height, d = Math.min(window.devicePixelRatio || 1, 3);
+  let best = null, bd = 1e9;
+  for (const m of tg) { const dd = dist(P.x, P.y, m.fx, m.fy); if (dd < bd) { bd = dd; best = m; } }
+  if (!best) return;
+  const sx = best.fx * s - ox, sy = best.fy * s - oy;
+  if (sx > 0 && sx < W && sy > 0 && sy < H) return;
+  const L = 30 * d, Rt = W - 30 * d, Tp = 84 * d, Bt = H - 100 * d, cx = W / 2, cy = (Tp + Bt) / 2, dx = sx - cx, dy = sy - cy;
+  const k1 = dx > 0 ? (Rt - cx) / dx : dx < 0 ? (L - cx) / dx : 1e9, k2 = dy > 0 ? (Bt - cy) / dy : dy < 0 ? (Tp - cy) / dy : 1e9;
+  let px = cx + dx * Math.min(k1, k2), py = cy + dy * Math.min(k1, k2);
+  const sb = shell.getBoundingClientRect(), r = $('tasks').getBoundingClientRect(), pr = (r.right - sb.left + 26) * d, pb = (r.bottom - sb.top + 26) * d;
+  if (px < pr && py < pb) { if (k2 <= k1) px = Math.min(Rt, pr); else py = Math.min(Bt, pb); }
+  const ang = Math.atan2(dy, dx), k = 13 * d, bob = Math.sin(performance.now() / 180) * 3 * d;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.translate(Math.round(px), Math.round(py)); ctx.rotate(ang); ctx.translate(bob, 0);
+  ctx.fillStyle = '#f2c14e'; ctx.strokeStyle = '#4a3523'; ctx.lineWidth = 3 * d; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(-k * .8, -k * .8); ctx.lineTo(-k * .35, 0); ctx.lineTo(-k * .8, k * .8); ctx.closePath(); ctx.stroke(); ctx.fill();
+  ctx.restore();
+}
+function draw(t) {
+  const W = cv.width, H = cv.height;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#2c4528'; ctx.fillRect(0, 0, W, H);
+  let s = scale, cx, cy, vw, vh;
+  if (Q.has('full')) { s = Math.min(W / WW, H / WH); vw = W / s; vh = H / s; cx = 0; cy = 0; }
+  else {
+    vw = W / s; vh = H / s;
+    cx = vw >= WW ? (WW - vw) / 2 : Math.max(0, Math.min(WW - vw, P.x - vw / 2));
+    cy = vh >= WH ? (WH - vh) / 2 : Math.max(0, Math.min(WH - vh, P.y - 24 - vh / 2));
+  }
+  view = { x: cx, y: cy, w: vw, h: vh };
+  const ox = Math.round(cx * s), oy = Math.round(cy * s);
+  ctx.setTransform(s, 0, 0, s, -ox, -oy);
+  const gx0 = Math.max(0, Math.floor(cx)), gy0 = Math.max(0, Math.floor(cy));
+  const gw = Math.min(WW - gx0, Math.ceil(vw) + 2), gh = Math.min(WH - gy0, Math.ceil(vh) + 2);
+  ctx.drawImage(gc, gx0, gy0, gw, gh, gx0, gy0, gw, gh);
+  const A = img.a1_terrain;
+  for (const rp of ripples) { const f = Math.floor(t * 2.6 + rp.ph) % 7; if (f < 4) ctx.drawImage(A, 16 + f * 32, 336, 32, 32, rp.c * T, rp.r * T, 32, 32); }
+  drawParts(ctx, t, true);
+  const vis = [];
+  for (const o of objs) if (o.x < cx + vw && o.x + o.w > cx && o.y < cy + vh && o.y + o.h > cy) vis.push(o);
+  vis.push({ player: true, base: P.y });
+  vis.sort((a, b) => a.base - b.base);
+  for (const o of vis) o.player ? drawPlayer(ctx) : drawObj(ctx, o, t);
+  drawParts(ctx, t, false);
+  drawBees(ctx, t); drawFlies(ctx, t); drawLamp(ctx, t);
+  if (!Q.has('full')) { const tg = taskTargets(); drawMarkers(ctx, t, tg); drawEdgeArrows(tg, s, ox, oy); }
+}
+
+/* ---------- minimap ---------- */
+function buildMinimap() {
+  const mc = $('mm'), m = mc.getContext('2d'), k = mc.width / WW;
+  m.imageSmoothingEnabled = true; m.setTransform(k, 0, 0, k, 0, 0);
+  m.drawImage(gc, 0, 0);
+  [...objs].sort((a, b) => a.base - b.base).forEach(o => drawObj(m, o, 0));
+  const pins = $('pins'), list = $('plist');
+  PLACES.forEach(p => {
+    const b = document.createElement('button'); b.className = 'pin'; b.dataset.id = p.id; b.setAttribute('aria-label', 'Travel to ' + p.name);
+    b.style.left = ((p.ob.x + p.ob.w / 2) / WW * 100) + '%'; b.style.top = ((p.ob.y + p.ob.h * .62) / WH * 100) + '%';
+    b.onclick = () => travel(p); pins.appendChild(b);
+    const l = document.createElement('button'); l.textContent = p.name; l.dataset.id = p.id; l.onclick = () => travel(p); list.appendChild(l);
+  });
+  const me = document.createElement('div'); me.className = 'pin me'; me.id = 'me'; pins.appendChild(me);
+  mmReady = true;
+}
+function refreshMap() {
+  document.querySelectorAll('#pins .pin[data-id], #plist button').forEach(b => b.classList.toggle('v', visited.includes(b.dataset.id)));
+  document.querySelectorAll('#pins .tk').forEach(b => b.remove());
+  for (const t of TS.tasks) {
+    const st = stepOf(t); if (!st) continue;
+    const p = targetPos(st); if (!p) continue;
+    const b = document.createElement('button'); b.className = 'pin tk';
+    b.setAttribute('aria-label', 'Travel to task: ' + taskById[t.id].title);
+    b.style.left = (p.x / WW * 100) + '%'; b.style.top = (p.y / WH * 100) + '%';
+    b.onclick = () => travelTo(p.x, p.y, st); $('pins').appendChild(b);
+  }
+  const me = $('me'); me.style.left = (P.x / WW * 100) + '%'; me.style.top = (P.y / WH * 100) + '%';
+}
+
+/* ---------- UI ---------- */
+const act = $('act'), dlg = $('dlg'), map = $('map'), fade = $('fade');
+function setCount() { $('countN').textContent = visited.length + ' / ' + PLACES.length; }
+function say(title, text, stamp, sub) {
+  const h = $('dlgT'); h.textContent = title;
+  if (sub) { const sm = document.createElement('small'); sm.textContent = sub; h.appendChild(sm); }
+  $('dlgP').textContent = text;
+  const old = dlg.querySelector('.stamp'); if (old) old.remove();
+  if (stamp) { const s = document.createElement('span'); s.className = 'stamp'; s.textContent = stamp; $('dlgP').after(s); }
+  dlg.hidden = false; act.hidden = true; modal = 'dlg'; stopStick();
+}
+function closeDlg() { dlg.hidden = true; modal = null; near = null; }
+function interact() {
+  if (modal === 'dlg') return closeDlg();
+  if (modal || !near) return;
+  near.go();
+}
+function visitPlace(p) {
+  let stamp = '';
+  if (p.counted && !visited.includes(p.id)) {
+    visited.push(p.id); setCount();
+    try { localStorage.setItem('meadowbrook-visited', JSON.stringify(visited)); } catch (e) {}
+    stamp = visited.length === PLACES.length ? 'Every place stamped. You know Meadowbrook by heart.' : 'Stamped on your map · ' + visited.length + ' of ' + PLACES.length;
+  }
+  say(p.name, p.text, stamp);
+}
+function openMap() { if (modal === 'dlg') closeDlg(); if (!mmReady || modal) return; refreshMap(); map.hidden = false; modal = 'map'; act.hidden = true; stopStick(); $('mapX').focus({ preventScroll: true }); }
+function closeMap() { map.hidden = true; modal = null; near = null; }
+function travel(p) { goFade(() => placeAt(p)); }
+function travelTo(x, y, st) {
+  goFade(() => {
+    if (st && st.p) return placeAt(placeById[st.p]);
+    if (st && st.z) { const z = TZ[st.z]; P.x = (z.x0 + z.x1) / 2; P.y = st.z === 'field' ? z.y0 + 8 : (z.y0 + z.y1) / 2; return; }
+    for (const [dx, dy] of [[0, 34], [0, 50], [36, 10], [-36, 10], [0, -30], [50, 30], [-50, 30]]) if (!blocked(x + dx, y + dy)) { P.x = x + dx; P.y = y + dy; break; }
+    P.dir = 'back';
+  });
+}
+function goFade(fn) {
+  closeMap(); fade.style.opacity = 1; modal = 'fade';
+  setTimeout(() => { fn(); fade.style.opacity = 0; modal = null; near = null; }, 260);
+}
+$('mapBtn').onclick = openMap; $('mapX').onclick = closeMap;
+map.addEventListener('click', e => { if (e.target === map) closeMap(); });
+act.onclick = interact; dlg.onclick = closeDlg;
+
+/* ---------- input ---------- */
+const stick = $('stick'), knob = $('knob');
+function stopStick() { stickId = null; jx = jy = 0; stick.style.display = 'none'; }
+cv.addEventListener('pointerdown', e => {
+  if (modal === 'dlg') { closeDlg(); return; }
+  if (modal) return;
+  stickId = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  const b = shell.getBoundingClientRect(); sox = e.clientX - b.left; soy = e.clientY - b.top;
+  stick.style.left = sox + 'px'; stick.style.top = soy + 'px'; stick.style.display = 'block'; knob.style.transform = '';
+});
+cv.addEventListener('pointermove', e => {
+  if (e.pointerId !== stickId) return;
+  const b = shell.getBoundingClientRect(), m = 44;
+  let dx = e.clientX - b.left - sox, dy = e.clientY - b.top - soy; const d = Math.hypot(dx, dy);
+  if (d > m) { dx *= m / d; dy *= m / d; }
+  knob.style.transform = `translate(${dx}px,${dy}px)`;
+  if (d < 7) { jx = jy = 0; } else { jx = dx / m; jy = dy / m; }
+});
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => cv.addEventListener(ev, e => { if (e.pointerId === stickId) stopStick(); }));
+const KM = { ArrowLeft: 'l', a: 'l', A: 'l', ArrowRight: 'r', d: 'r', D: 'r', ArrowUp: 'u', w: 'u', W: 'u', ArrowDown: 'dn', s: 'dn', S: 'dn' };
+addEventListener('keydown', e => {
+  if (KM[e.key]) { keys[KM[e.key]] = true; if (!modal) e.preventDefault(); return; }
+  if (e.key === ' ' || e.key === 'Enter' || e.key === 'e' || e.key === 'E') { if (modal === 'map' || (e.target.tagName === 'BUTTON' && e.target !== act)) return; e.preventDefault(); interact(); }
+  if (e.key === 'm' || e.key === 'M') modal === 'map' ? closeMap() : openMap();
+  if (e.key === 't' || e.key === 'T') $('tasksHead').click();
+  if (e.key === 'Escape') { if (modal === 'map') closeMap(); else if (modal === 'dlg') closeDlg(); }
+});
+addEventListener('keyup', e => { if (KM[e.key]) keys[KM[e.key]] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; stopStick(); });
+
+/* ---------- loop ---------- */
+let whereName = '';
+function moveCritters(dt) {
+  for (const o of critters) {
+    const c = o.cr;
+    c.lure = Math.max(0, c.lure - dt);
+    if (dist(P.x, P.y, c.fx, c.fy) < 40 && !c.lure) { o.moving = false; continue; }
+    if (c.wait > 0) { c.wait -= dt; o.moving = false; continue; }
+    const dx = c.tx - c.fx, dy = c.ty - c.fy, d = Math.hypot(dx, dy);
+    if (d < 2) {
+      o.moving = false; c.wait = c.lure > 0 ? .2 + rand() * .8 : c.w0 + rand() * c.w1;
+      if (c.lure > 0) { c.tx = P.x + (rand() - .5) * 80; c.ty = P.y + 6 + (rand() - .5) * 40; }
+      else { c.tx = c.area.x0 + rand() * (c.area.x1 - c.area.x0); c.ty = c.area.y0 + rand() * (c.area.y1 - c.area.y0); }
+      continue;
+    }
+    const k = Math.min(c.speed * (c.lure > 0 ? 2.2 : 1) * dt, d) / d, nx = c.fx + dx * k, ny = c.fy + dy * k;
+    if (!critterOk(nx, ny)) { c.tx = c.area.x0 + rand() * (c.area.x1 - c.area.x0); c.ty = c.area.y0 + rand() * (c.area.y1 - c.area.y0); c.wait = .3; continue; }
+    c.fx = nx; c.fy = ny; o.moving = true; if (Math.abs(dx) > 1) o.flip = dx < 0;
+    setPos(o, c.fx, c.fy);
+  }
+}
+function movePeople(dt) {
+  for (const n of people) {
+    if (!n.path) continue;
+    if (dist(P.x, P.y, n.fx, n.fy) < 72) { n.moving = false; continue; }
+    if (n.wait > 0) { n.wait -= dt; n.moving = false; continue; }
+    const [tc, tr] = n.path[n.pi], tx = tc * T, ty = tr * T, dx = tx - n.fx, dy = ty - n.fy, d = Math.hypot(dx, dy);
+    if (d < 2) { n.pi = 1 - n.pi; n.wait = 2 + rand() * 3; n.moving = false; continue; }
+    const k = Math.min(30 * dt, d) / d; n.fx += dx * k; n.fy += dy * k; n.moving = true;
+    setPos(n.ob, n.fx, n.fy);
+  }
+}
+function findAction() {
+  for (const t of TS.tasks) {
+    const st = stepOf(t); if (!st) continue;
+    if (stepHere(st)) return { key: 'task:' + t.id + ':' + t.step + ':' + t.n, btn: st.btn, task: 1, go: () => doStep(t) };
+  }
+  let best = null, bd = 50;
+  for (const n of people) { const d = dist(P.x, P.y, n.fx, n.fy); if (d < bd) { bd = d; best = n; } }
+  if (best) { const n = best; return { key: 'npc:' + n.id, btn: 'Talk to ' + n.name.replace('Father ', '').replace('Mayor ', ''), go: () => { say(n.name, n.lines[n.li], '', n.role); n.li = (n.li + 1) % n.lines.length; } }; }
+  for (const o of critters) {
+    if (dist(P.x, P.y, o.cr.fx, o.cr.fy) < 40) { const c = o.cr; return { key: 'cr:' + c.id, btn: c.btn, go: () => { const L = c.lines[c.li || 0]; c.li = ((c.li || 0) + 1) % c.lines.length; say(c.name, L); } }; }
+  }
+  for (const p of zones) if (P.x > p.z.x0 && P.x < p.z.x1 && P.y > p.z.y0 && P.y < p.z.y1 + 4) return { key: 'zone:' + p.id, btn: p.btn || 'Visit ' + p.name.toLowerCase(), go: () => visitPlace(p) };
+  return null;
+}
+function update(dt, t) {
+  let vx = 0, vy = 0;
+  if (!modal) {
+    if (keys.l) vx--; if (keys.r) vx++; if (keys.u) vy--; if (keys.dn) vy++;
+    if (vx || vy) { const d = Math.hypot(vx, vy); vx /= d; vy /= d; } else { vx = jx; vy = jy; }
+  }
+  const mag = Math.hypot(vx, vy);
+  P.moving = mag > .1;
+  if (P.moving) {
+    const ux = vx / mag, uy = vy / mag, sp = 132 * Math.max(.6, Math.min(1, mag));
+    const nx = P.x + ux * sp * dt; if (!blocked(nx, P.y)) P.x = nx;
+    const ny = P.y + uy * sp * dt; if (!blocked(P.x, ny)) P.y = ny;
+    const horiz = P.dir === 'left' || P.dir === 'right';
+    if (Math.abs(ux) > Math.abs(uy) * (horiz ? .8 : 1.25)) P.dir = ux < 0 ? 'left' : 'right';
+    else P.dir = uy < 0 ? 'back' : 'front';
+    P.t += dt;
+  } else P.t = 0;
+  moveCritters(dt); movePeople(dt); ambient(dt, t);
+  if (!modal) {
+    const a = findAction();
+    if ((a && a.key) !== (near && near.key)) {
+      near = a;
+      if (a) { act.textContent = a.btn; act.classList.toggle('task', !!a.task); act.hidden = false; } else act.hidden = true;
+    } else if (a) near = a;
+  }
+  let best = 'Meadowbrook', bd = 7 * T;
+  for (const p of PLACES) { const d = dist(P.x, P.y, (p.z.x0 + p.z.x1) / 2, p.z.y0); if (d < bd) { bd = d; best = p.name; } }
+  if (best !== whereName) { whereName = best; $('where').textContent = best; }
+}
+let last = 0, secT = 0;
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+  secT -= dt; if (secT <= 0) { secT = .25; tickTasks(); }
+  update(dt, now / 1000); draw(now / 1000);
+  requestAnimationFrame(frame);
+}
+function resize() {
+  const b = shell.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 3);
+  cv.width = Math.max(1, Math.round(b.width * dpr)); cv.height = Math.max(1, Math.round(b.height * dpr));
+  const zoom = Math.max(.8, Math.min(2.2, b.width / 400, b.height / 640));
+  scale = Math.max(1, Math.round(zoom * dpr * 2) / 2);
+}
+addEventListener('resize', resize);
+
+/* ---------- boot ---------- */
+function init() {
+  const st = document.documentElement.style;
+  st.setProperty('--btn', 'url(' + sprCanvas('btn').toDataURL() + ')'); st.setProperty('--btnd', 'url(' + sprCanvas('btn_down').toDataURL() + ')'); st.setProperty('--dlg', 'url(' + sprCanvas('dialog').toDataURL() + ')');
+  people.forEach(n => pcv[n.id] = [0, 1, 2].map(f => recolor(n.b + '_' + f, n.sw)));
+  SAILS = spinFrames('wm_sails', 96, 74, 48);
+  WHEEL = spinFrames('mill_wheel', 44, 46, 24, 44);
+  buildGround(); buildMinimap(); setCount(); resize();
+  if (TS.round !== roundNow() || Q.has('tasks')) newRound(roundNow());
+  flowers.forEach(f => f.hidden = TS.picked.includes(f.i));
+  renderTasks(); tickTasks();
+  $('load').remove();
+  if (!Q.has('nointro') && !Q.has('full') && !startAt) say('Welcome to Meadowbrook', 'Drag anywhere (or use the arrow keys) to walk. Your three village tasks are top left, and a gold ! shows where to go. New tasks arrive every 15 minutes. Tap the button that pops up to visit, talk or help.');
+  requestAnimationFrame(frame);
+}
+if (Q.has('debug')) window.__mb = { P, get TS() { return TS; }, people, critters, placeById, peopleById, critterById, TZ, appleTrees, flowers, parts, get modal() { return modal; }, get near() { return near && near.btn; } };
+let loaded = 0; const names = Object.keys(ATL);
+names.forEach(n => { const im = new Image(); im.onload = () => { if (++loaded === names.length) init(); }; im.src = ATL[n]; img[n] = im; });
+}
+</script>
+</body>
+</html>
