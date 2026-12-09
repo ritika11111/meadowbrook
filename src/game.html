@@ -31,12 +31,12 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rou
 .hud{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 12px 0;pointer-events:none}
 .pill{background:rgba(58,41,27,.84);color:#f6ead0;border-radius:999px;padding:7px 13px;font-weight:700;font-size:14px;line-height:1.2;white-space:nowrap;box-shadow:0 2px 0 rgba(0,0,0,.25)}
 #where{overflow:hidden;text-overflow:ellipsis;margin-right:auto}
-#count{display:flex;align-items:center;gap:6px}
+.basket{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 66px);display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
 #fishPill,#applePill{display:flex;align-items:center;gap:4px}#applePill img,#fishPill img{width:20px;height:20px;image-rendering:pixelated;margin:-3px 0}
-#count i{width:14px;height:14px;border-radius:50%;background:#e7b84a;box-shadow:inset 0 0 0 2px #b07a22;display:block}
+#setBtn{padding:2px 3px}#setBtn svg{display:block;width:20px;height:20px}
 .wbtn{pointer-events:auto;appearance:none;background:none;border-style:solid;border-width:10px;border-color:transparent;border-image:var(--btn) 10 fill / 10px stretch;color:var(--brown);font:inherit;font-weight:800;font-size:15px;line-height:1.1;padding:3px 8px;min-height:44px;min-width:44px;cursor:pointer;image-rendering:pixelated}
 .wbtn:active,.wbtn.down{border-image-source:var(--btnd)}
-#sndBtn{font-size:18px;padding:3px 6px}#sndBtn.off{opacity:.6;text-decoration:line-through}
+#sndBtn.off{opacity:.75}
 .wbtn:focus-visible{outline:3px solid #fff3c7;outline-offset:2px}
 #act{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 26px);transform:translateX(-50%);font-size:17px;padding:5px 14px;white-space:nowrap;animation:pop .22s ease-out}
 #act.task{color:#2f5a22}
@@ -89,7 +89,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rou
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;font-weight:700;margin-top:8px;color:#6e5236}
 .legend span{display:flex;align-items:center;gap:5px}.legend span::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px #4a3523}
 .legend .lt::before{border-radius:2px;transform:rotate(45deg)}
-#friends,#letterBox{position:absolute;inset:0;background:rgba(27,42,24,.78);overflow:auto;padding:calc(env(safe-area-inset-top) + 12px) 10px calc(env(safe-area-inset-bottom) + 12px);touch-action:pan-y;display:grid;align-items:center}
+#friends,#letterBox,#wishBox,#settings,#emote{position:absolute;inset:0;background:rgba(27,42,24,.78);overflow:auto;padding:calc(env(safe-area-inset-top) + 12px) 10px calc(env(safe-area-inset-bottom) + 12px);touch-action:pan-y;display:grid;align-items:center}
 #friendsBtn{font-size:14px;padding:3px 6px}
 .mapcard label{display:block;font-weight:800;margin:4px 0 6px}
 .mapcard input,.mapcard textarea{width:100%;font:inherit;font-size:16px;color:var(--brown);background:#fff8e4;border:2px solid #b88e5a;border-radius:8px;padding:8px 10px;margin-top:4px}
@@ -107,6 +107,17 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rou
 #ltTo .to{min-height:40px;border:2px solid #b88e5a;border-radius:999px;background:#fbf1d3;color:var(--brown);font:inherit;font-weight:700;padding:4px 12px;cursor:pointer}
 #ltTo .to[aria-pressed=true]{background:#6a9a4a;border-color:#4d7a35;color:#fff}
 #tlist li.friend .tt{color:#2f6a3a}
+.lookrow{display:flex;align-items:center;gap:12px;margin:4px 0 14px}
+#frPrev{width:48px;height:72px;image-rendering:pixelated;background:#86ab59;border-radius:8px;box-shadow:0 0 0 2px #946b43}
+.dress{display:flex;justify-content:center;margin:0 0 6px}
+#stStats{padding-right:30px}#stPrev{width:192px;height:120px;image-rendering:pixelated;background:#86ab59;border-radius:10px;box-shadow:0 0 0 2px #946b43}
+.dlabel{display:block;font-weight:800;font-size:14px;margin:6px 0 4px}
+.swrow.sm{gap:6px;margin:0 0 4px}.swrow.sm .sw{width:32px;height:32px;border-width:2px}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.chips button{min-height:48px;border:2px solid #b88e5a;border-radius:10px;background:#fbf1d3;color:var(--brown);font:inherit;font-weight:800;font-size:15px;line-height:1.2;padding:6px 10px;cursor:pointer;text-align:left}
+.chips button.gift{background:#e3ecc0;border-color:#7a9a4a}
+.chips button:focus-visible{outline:3px solid #4f8fad}
+#wsGo img{width:20px;height:20px;image-rendering:pixelated;vertical-align:-4px;margin-right:6px}
 #fade{position:absolute;inset:0;background:#1b2a18;opacity:0;pointer-events:none;transition:opacity .24s}
 #load{position:absolute;inset:0;display:grid;place-items:center;background:#2c4528;color:var(--ink);font-weight:700}
 .full .about,.full .hud,.full #act,.full #tasks{display:none!important}.full .wrap{padding:0}.full #shell{width:100vw;height:100vh;border-radius:0;box-shadow:none}
@@ -124,19 +135,20 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rou
       <li><b>Tasks</b>Your three tasks sit top left (T to fold). A gold ! marks where to go.</li>
       <li><b>Travel</b>Open the Map (M) and pick a place to jump there.</li>
       <li><b>Fish</b>Go fishing at the dock any time, then feed your catch to Biscuit.</li>
-      <li><b>Sound</b>Music and village sounds start on your first tap. Tap ♪ or press N to mute.</li>
+      <li><b>Sound</b>Music and village sounds start on your first tap. Mute them in Settings, or press N.</li>
     </ul>
   </aside>
   <section id="shell" aria-label="Meadowbrook game">
     <canvas id="cv" aria-label="Village view"></canvas>
     <div class="hud">
       <div class="pill" id="where">Meadowbrook</div>
-      <div class="pill" id="count" title="Places visited"><i></i><span id="countN">0 / 21</span></div>
+      <button class="wbtn" id="friendsBtn" aria-label="Play with friends">Friends</button>
+      <button class="wbtn" id="setBtn" aria-label="Settings and outfit" title="Settings"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><g fill="currentColor"><rect x="7" y="0" width="2" height="3"/><rect x="7" y="13" width="2" height="3"/><rect x="0" y="7" width="3" height="2"/><rect x="13" y="7" width="3" height="2"/><rect x="2" y="2" width="3" height="3"/><rect x="11" y="2" width="3" height="3"/><rect x="2" y="11" width="3" height="3"/><rect x="11" y="11" width="3" height="3"/><path fill-rule="evenodd" d="M5 3h6v2h2v6h-2v2H5v-2H3V5h2zM6 6v4h4V6z"/></g></svg></button>
+      <button class="wbtn" id="mapBtn" aria-label="Open the map">Map</button>
+    </div>
+    <div class="basket">
       <div class="pill" id="fishPill" title="Fish in your basket" hidden><img id="fishImg" alt="Fish"><span id="fishN">0</span></div>
       <div class="pill" id="applePill" title="Apples in your basket" hidden><img id="appleImg" alt="Apples"><span id="appleN">0</span></div>
-      <button class="wbtn" id="friendsBtn" aria-label="Play with friends">Friends</button>
-      <button class="wbtn" id="sndBtn" aria-label="Sound on, tap to mute" aria-pressed="true" title="Sound (N)">♪</button>
-      <button class="wbtn" id="mapBtn" aria-label="Open the map">Map</button>
     </div>
     <section id="tasks" aria-label="Village tasks">
       <button id="tasksHead" aria-expanded="true"><span class="chev"></span><span id="tasksN">Tasks 0 / 3</span><span class="tm" id="tasksTm">15:00</span></button>
@@ -149,7 +161,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rou
     <div id="map" hidden>
       <div class="mapcard panel">
         <header><h2>Map of Meadowbrook</h2><button class="wbtn" id="mapX">Close</button></header>
-        <p class="hint">Tap a pin or a name to travel there. Gold diamonds are your tasks.</p>
+        <p class="hint">Tap a pin or a name to travel there. Gold diamonds are your tasks. You've visited <b id="countN">0 of 21</b> places.</p>
         <div class="mm"><canvas id="mm" width="512" height="448"></canvas><div id="pins"></div></div>
         <div class="legend"><span style="--c:#c8553d">Not visited</span><span style="--c:#4f8fad">Visited</span><span class="lt" style="--c:#f2c14e">Task</span><span style="--c:#fff">You</span></div>
         <div id="plist"></div>
@@ -161,7 +173,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rou
         <div id="frSetup">
           <p class="hint">Share one village with friends. You'll see each other walk around, trade apples and fish, send letters and go fishing together.</p>
           <label for="frName">Your name</label><input id="frName" maxlength="12" autocomplete="nickname" placeholder="e.g. Ritika">
-          <label>Your outfit</label><div class="swrow" id="frCols"></div>
+          <label>Your look</label><div class="lookrow"><canvas id="frPrev" width="32" height="48"></canvas><button class="wbtn" id="frDress" type="button">Change outfit</button></div>
           <button class="wbtn" id="frGo">Start a shared village</button>
         </div>
         <div id="frIn" hidden>
@@ -178,6 +190,31 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rou
         <div id="ltTo" aria-label="Send to"></div>
         <textarea id="ltText" maxlength="140" placeholder="Dear friend…" aria-label="Your letter"></textarea>
         <div class="btnrow"><button class="wbtn" id="ltSend">Send it</button></div>
+      </div>
+    </div>
+    <div id="wishBox" hidden role="dialog" aria-labelledby="wsT">
+      <div class="mapcard panel">
+        <header><h2 id="wsT">Make a wish</h2><button class="wbtn" id="wsX">Cancel</button></header>
+        <p class="hint">Hold the coin tight, close your eyes and wish for something lovely. The fountain keeps every wish a secret.</p>
+        <textarea id="wsText" maxlength="120" placeholder="I wish…" aria-label="Your wish"></textarea>
+        <div class="btnrow"><button class="wbtn" id="wsGo"><img id="wsCoin" alt="">Toss the coin</button></div>
+      </div>
+    </div>
+    <div id="emote" hidden role="dialog" aria-labelledby="emT">
+      <div class="mapcard panel">
+        <header><h2 id="emT">Say hi</h2><button class="wbtn" id="emX">Close</button></header>
+        <div class="chips" id="emList"></div>
+      </div>
+    </div>
+    <div id="settings" hidden role="dialog" aria-labelledby="stT">
+      <div class="mapcard panel">
+        <header><h2 id="stT">Settings</h2><button class="wbtn" id="stX">Done</button></header>
+        <h3>Your outfit</h3>
+        <div class="dress"><canvas id="stPrev" width="96" height="60"></canvas></div>
+        <div id="stRows"></div>
+        <h3>Sound</h3>
+        <button class="wbtn" id="sndBtn" aria-pressed="true" title="Sound (N)">Music and sounds: on</button>
+        <p class="hint" id="stStats" style="margin-top:12px"></p>
       </div>
     </div>
     <div id="fade"></div>
@@ -240,7 +277,7 @@ function put(k, cx, by, o = {}) {
   const s = SP[k]; if (!s) return null;
   const [sh, x0, y0, x1, y1] = s, w = x1 - x0, h = y1 - y0;
   const x = Math.round((cx * T - w / 2) / 2) * 2, y = Math.round((by * T - h) / 2) * 2;
-  const ob = { k, sh, sx: x0, sy: y0, w, h, x, y, base: y + h, flip: !!o.flip, anim: o.anim, ph: R() * 10, feet: [] };
+  const ob = { k, sh, sx: x0, sy: y0, w, h, x, y, base: y + h, flip: !!o.flip, anim: o.anim, ph: o.ph != null ? o.ph : R() * 10, feet: [] };
   let feet;
   if (o.t === 'tree') feet = [[w / 2 - 10, h - 16, w / 2 + 10, h - 6, 'px']];
   else feet = o.foot || FOOT[o.t || 'deco'];
@@ -273,7 +310,7 @@ const PLACES = [
   { id: 'post', k: 'postoffice', at: [46.5, 62.5], name: 'Post office', text: 'Letters, parcels and the latest village news, all sorted by hand.' },
   { id: 'inn', k: 'inn', at: [56, 62.5], name: 'The cozy inn', text: "Warm stew, a crackling fire and travellers' stories that grow taller every night." },
   { id: 'mill', k: 'watermill', at: [55.6, 41], name: 'Water mill', foot: [[.02, .5, .98, .95]], text: 'The big wheel turns with the stream, day and night, never in a hurry.' },
-  { id: 'dock', k: 'dock', at: [64, 39.7], name: 'Fishing dock', btn: 'Walk onto the dock', foot: [], zone: tz(62.4, 33.2, 65.6, 34.95), text: 'A rowboat bobs beside the jetty. A perfect spot for fishing, or for doing nothing at all.' },
+  { id: 'dock', k: 'dock', at: [64, 39.7], name: 'Fishing dock', btn: 'Walk onto the dock', foot: [], zone: tz(61.45, 36.9, 63.7, 38.05), text: 'A rowboat bobs beside the jetty. A perfect spot for fishing, or for doing nothing at all.' },
   { id: 'lighthouse', k: 'lighthouse', at: [70.5, 50.6], name: 'Lighthouse', btn: 'Wave at the lighthouse', foot: [], zone: tz(68.4, 51, 72.6, 52.3), text: 'Its lamp guides the fishing boats home across the lake at dusk.' },
   { id: 'shrine', k: 'shrine', at: [31, 11], name: 'Little shrine', btn: 'Light a candle', t: 'small', text: 'Candles and fresh flowers, left by villagers each morning.' },
   { id: 'arch', k: 'archway', at: [40, 67.5], name: 'Village gate', btn: 'Look down the road', foot: [[.02, .86, .14, .98], [.86, .86, .98, .98]], base: .98, zone: tz(38.6, 66.2, 41.4, 67.5), text: "The road out of Meadowbrook. Not today, there's still too much to see." },
@@ -293,6 +330,10 @@ PLACES.forEach(p => addPlace(p, true));
 OTHER.forEach(p => addPlace(p, false));
 placeById.windmill.ob.draw = drawWindmill;
 placeById.mill.ob.draw = drawWatermill;
+const dockOb = placeById.dock.ob;
+dockOb.draw = drawDock; dockOb.base = dockOb.y; // the jetty lies flat on the water, so anyone standing on it is drawn on top
+const PIER = { x0: dockOb.x + 40, y0: dockOb.y - 10, x1: dockOb.x + 123, y1: dockOb.y + 98 }; // the planks you can walk on
+const onPier = (x, y) => x >= PIER.x0 && x < PIER.x1 && y >= PIER.y0 && y < PIER.y1;
 
 /* ---------- villagers ---------- */
 const C = {
@@ -354,7 +395,7 @@ for (const r in CROP) for (let c = 7; c <= 17; c++) if (!(c >= 11 && c <= 12 && 
 const critters = [], critterById = {};
 function critter(k, area, o) {
   const a = tz(...area); keepClear.push(a);
-  const ob = put(k, (a.x0 + a.x1) / 2 / T, (a.y0 + a.y1) / 2 / T, { anim: o.anim });
+  const ob = put(k, (a.x0 + a.x1) / 2 / T, (a.y0 + a.y1) / 2 / T, { anim: o.anim, ph: o.ph });
   ob.cr = Object.assign({ area: a, speed: 24, hop: 2, w0: 1, w1: 3, wait: 0, lure: 0 }, o);
   critters.push(ob); if (o.id) critterById[o.id] = ob;
   return ob;
@@ -395,6 +436,23 @@ scatter(['bush_round', 'bush_low', 'bush_berry'], 120, 'small');
 scatter(['fl_pink', 'fl_white', 'fl_yellow', 'fl_purple'], 150, 'deco');
 scatter(['rock_s', 'rock_m', 'rock_l', 'boulder'], 30, 'small');
 scatter(['mushroom', 'stump', 'log', 'stepstones'], 18, 'small');
+/* ---------- added after the scatter (with their own random), so every tree and flower stays where it was ---------- */
+// two horses in the meadow south of the lake, with a fence along the bottom
+const PADDOCK = [66.5, 53, 74.5, 57.4];
+const HORSES = [
+  critter('horse_bay', PADDOCK, { id: 'hazel', rid: 'bay', name: 'Hazel', speed: 16, hop: 0, w0: 3, w1: 6, ph: rand() * 10 }),
+  critter('horse_grey', PADDOCK, { id: 'misty', rid: 'grey', name: 'Misty', speed: 14, hop: 0, w0: 4, w1: 6, ph: rand() * 10 }),
+];
+const HORSE_K = { bay: 'horse_bay', grey: 'horse_grey' };
+for (const h of HORSES) h.cr.home = Object.assign({}, h.cr.area);
+for (let c = 66.5; c <= 74.5; c += 2) P2('fence_h', c, 58.3, 'small', { foot: [[0, .5, 1, .9]], ph: rand() * 10 });
+// the rowboat, tied up beside the jetty. BOAT.x, BOAT.y is the middle of its waterline
+const boatOb = put('rowboat', (dockOb.x + 178) / T, (dockOb.y + 120) / T, { ph: 0 });
+const BOAT = { x: boatOb.x + 47, y: boatOb.y + 72, hx: boatOb.x + 47, hy: boatOb.y + 72, rowT: 0, wakeT: 0 };
+boatOb.draw = drawBoat; boatOb.base = BOAT.y + 4;
+// Smudge: a black stray who wanders the whole village and knows everyone's business
+const stray = critter('tux', [36, 44.2, 44, 46.2], { id: 'stray', name: 'Smudge', roam: 1, speed: 34, hop: 0, walkK: 'tux_walk', ph: rand() * 10 });
+critterById.cat.cr.walkK = 'cat_walk';
 const inside = o => o.x > 3.4 * T && o.x + o.w < WW - 3.4 * T && o.base > 4.2 * T && o.base < WH - 2.6 * T;
 const appleTrees = objs.filter(o => o.k === 'apple_tree' && inside(o));
 const flowers = objs.filter(o => o.k.startsWith('fl_') && inside(o));
@@ -402,7 +460,7 @@ const leafTrees = objs.filter(o => o.k === 'oak_round' || o.k === 'oak_broad' ||
 objs.forEach((o, i) => o.i = i);
 
 /* ---------- state ---------- */
-const P = { x: 10 * T, y: 42.6 * T, dir: 'front', t: 0, moving: false, pose: null };
+const P = { x: 10 * T, y: 42.6 * T, dir: 'front', face: 1, t: 0, moving: false, pose: null, ride: null, seat: null };
 let visited = [];
 try { visited = JSON.parse(localStorage.getItem('meadowbrook-visited') || '[]').filter(id => PLACES.some(p => p.id === id)); } catch (e) {}
 const keys = {}; let jx = 0, jy = 0, stickId = null, sox = 0, soy = 0, modal = null, near = null, scale = 2;
@@ -410,10 +468,10 @@ const startAt = PLACES.find(p => p.id === Q.get('at')); placeAt(startAt || PLACE
 function placeAt(p) { P.x = (p.z.x0 + p.z.x1) / 2; P.y = Math.min(p.z.y1 - 2, (p.z.y0 + p.z.y1) / 2 + 6); P.dir = 'back'; }
 
 /* ---------- collisions ---------- */
-function blocked(x, y) {
+function blocked(x, y, hw = 8, deck = true) { // hw: half the width of your feet (wider on a horse); deck: can you walk on the jetty
   if (x < 3.2 * T || x > WW - 3.2 * T || y < 3.7 * T || y > WH - 2.4 * T) return true;
-  const x0 = x - 8, y0 = y - 6, x1 = x + 8, y1 = y;
-  for (const [px, py] of [[x0, y0], [x1, y0], [x0, y1 - 1], [x1, y1 - 1]]) if (at(Math.floor(px / T), Math.floor(py / T)) === WA) return true;
+  const x0 = x - hw, y0 = y - 6, x1 = x + hw, y1 = y;
+  for (const [px, py] of [[x0, y0], [x1, y0], [x0, y1 - 1], [x1, y1 - 1]]) if (at(Math.floor(px / T), Math.floor(py / T)) === WA && !(deck && onPier(px, py))) return true;
   for (const s of solids) if (x0 < s.x1 && x1 > s.x0 && y0 < s.y1 && y1 > s.y0) return true;
   return false;
 }
@@ -544,7 +602,7 @@ function doStep(t) {
     } else { const h = def.steps[t.step].hint; stamp = 'Next: ' + h[0].toLowerCase() + h.slice(1); }
     say(title, st.say, stamp); saveTasks(); renderTasks();
   };
-  if (st.pose) { P.pose = st.pose; modal = 'pose'; act.hidden = true; stopStick(); setTimeout(() => { P.pose = null; modal = null; finish(); }, 1700); }
+  if (st.pose) { if (st.pose === 'fish') fishSnap(); P.pose = st.pose; modal = 'pose'; act.hidden = true; stopStick(); setTimeout(() => { P.pose = null; modal = null; finish(); }, 1700); }
   else finish();
 }
 const fmt2 = n => String(n).padStart(2, '0');
@@ -718,7 +776,9 @@ function drawParts(c, t, under) {
       else drawSp(c, 'splash2', p.x + p.dir * 15 - 14, p.y - 22);
       continue;
     }
+    if (p.wake) { if (under) drawWake(c, p, u); continue; }
     if (under) continue;
+    if (p.coin) { drawCoin(c, p, u); continue; }
     if (p.heart) { if (p.age > 0) drawHeart(c, p, u); continue; }
     c.globalAlpha = p.smoke ? Math.min(1, u * 5) * (1 - u) * .85 : p.fadeIn ? Math.min(1, p.age / p.fadeIn) * (1 - Math.max(0, u - .7) / .3) : 1 - u;
     const sway = p.leaf != null ? Math.sin(p.age * 2.4 + p.leaf) * 9 : 0;
@@ -777,10 +837,11 @@ function drawObj(c, ob, t) {
     return;
   }
   if (ob.cr) {
+    if (ob.moving && ob.cr.walkK) { const s2 = SP[ob.cr.walkK]; sh = s2[0]; sx = s2[1]; sy = s2[2]; w = s2[3] - s2[1]; h = s2[4] - s2[2]; } // cats have a walking pose
     if (ob.moving && ob.cr.hop) dy = -(Math.floor(t * 9 + ob.ph) % 2) * ob.cr.hop;
     else if (ob.anim === 'peck') dy = Math.sin(t * 2.6 + ob.ph) > .8 ? 2 : 0;
   }
-  const x = ob.x + (ob.w - w) / 2, y = ob.y + (ob.h - h) + dy;
+  const x = ob.x + Math.round((ob.w - w) / 4) * 2, y = ob.y + Math.round((ob.h - h) / 2) * 2 + dy;
   if (flip) { c.save(); c.translate(x + w, y); c.scale(-1, 1); c.drawImage(img[sh], sx, sy, w, h, 0, 0, w, h); c.restore(); }
   else c.drawImage(img[sh], sx, sy, w, h, x, y, w, h);
 }
@@ -789,11 +850,107 @@ function drawPlayer(c) {
   if (P.alpha != null && P.alpha < 1) { c.save(); c.globalAlpha = P.alpha; drawPlayer0(c); c.restore(); } else drawPlayer0(c);
 }
 function drawPlayer0(c) {
-  const x = Math.round(P.x / 2) * 2, y = Math.round(P.y / 2) * 2;
+  if (P.seat) return; // the swing or the seesaw draws you
+  const x = Math.round(P.x / 2) * 2, y = Math.round(P.y / 2) * 2, look = myLook();
+  if (P.ride) { if (P.ride.id === 'boat') drawBoatRider(c, x, y, look); else drawRider(c, x, y, HORSE_K[P.ride.id], P.face, look, P.moving, P.t); return; }
   c.fillStyle = 'rgba(38,46,24,.28)'; c.beginPath(); c.ellipse(x, y - 1, 11, 4, 0, 0, 7); c.fill();
-  if (P.pose) { const k = P.pose === 'water' ? 'f_water' : 'f_fish', s = SP[k]; c.drawImage(img[s[0]], s[1], s[2], s[3] - s[1], s[4] - s[2], x - 16, y - (s[4] - s[2]) + 2, s[3] - s[1], s[4] - s[2]); return; }
-  const f = P.moving ? Math.floor(P.t * 8) % 4 : 0, s = SP['f_' + P.dir + f];
-  c.drawImage(img[s[0]], s[1], s[2], 32, 48, x - 16, y - 46, 32, 48);
+  if (P.pose) { const cvs = outfitSprite(P.pose === 'water' ? 'f_water' : 'f_fish', look); c.drawImage(cvs, x - 16, y - cvs.height + 2); return; }
+  c.drawImage(outfitSprite('f_' + P.dir + (P.moving ? Math.floor(P.t * 8) % 4 : 0), look), x - 16, y - 46);
+}
+
+/* ---------- the jetty, the rowboat, riding, and the playground ---------- */
+function drawDock(c, ob) { drawSp(c, 'dock_pond', ob.x, ob.y + 32); drawSp(c, 'dock_pier', ob.x + 38, ob.y); }
+const boatBob = t => Math.sin(t * 1.7) > .2 ? 2 : 0;
+function drawBoat(c, ob, t) { drawSp(c, 'rowboat', ob.x, ob.y + boatBob(t)); }
+function setBoat(x, y) { BOAT.x = x; BOAT.y = y; boatOb.x = Math.round((x - 47) / 2) * 2; boatOb.y = Math.round((y - 72) / 2) * 2; boatOb.base = y + 4; }
+function drawBoatRider(c, x, y, look) { // you sit on the middle seat; the back of the boat is drawn again over your legs
+  const s = SP.rowboat, bx = x - 46, by = y - 72 + boatBob(performance.now() / 1000);
+  drawSp(c, 'rowboat', bx, by);
+  c.drawImage(outfitSprite('f_front0', look), bx + 31, by + 14);
+  c.drawImage(img[s[0]], s[1], s[2] + 52, 92, 34, bx, by + 52, 92, 34);
+}
+function drawRider(c, x, y, hk, face, look, moving, t) { // a horse seen from the side, with you on its back
+  const s = SP[hk], w = s[3] - s[1], h = s[4] - s[2], bob = moving ? (Math.floor(t * 10) % 2) * 2 : 0, left = face < 0;
+  c.fillStyle = 'rgba(38,46,24,.28)'; c.beginPath(); c.ellipse(x, y - 1, 24, 5, 0, 0, 7); c.fill();
+  const hx = x - w / 2, hy = y - h - bob;
+  drawSp(c, hk, hx, hy, left);
+  c.drawImage(outfitSprite(left ? 'f_left0' : 'f_right0', look), hx + (left ? w - 22 : 22) - 16, hy - 16);
+}
+function boatOk(x, y) { // the whole hull has to be on open water, clear of the jetty and the lighthouse rock
+  const x0 = x - 36, x1 = x + 36, y0 = y - 74, y1 = y + 14;
+  for (let yy = y0; yy <= y1; yy += 22) for (let xx = x0; xx <= x1; xx += 18) if (at(Math.floor(xx / T), Math.floor(yy / T)) !== WA) return false;
+  if (x0 < PIER.x1 + 6 && x1 > PIER.x0 - 6 && y0 < PIER.y1 + 24 && y1 > PIER.y0) return false;
+  const L = placeById.lighthouse.ob;
+  return !(x1 > L.x + 4 && x0 < L.x + L.w - 4 && y1 > L.y + 40 && y0 < L.y + L.h + 20);
+}
+const onScreen = (x, y) => x > view.x - 80 && x < view.x + view.w + 80 && y > view.y - 120 && y < view.y + view.h + 80;
+// swing and seesaw seats. spot: where you stand to sit down (and where you're sent to everyone else); head: where your name tag goes
+let SWF = null, SSB = null;
+const swingOb = objs.find(o => o.k === 'swing'), seesawOb = objs.find(o => o.k === 'seesaw');
+const SS = { a0: .25, a: .25 }, ssY = X => Math.round((seesawOb.y + 25 + X * Math.tan(SS.a)) / 2) * 2;
+const SEATS = {
+  sw0: { k: 'swing', i: 0, spot: () => [swingOb.x + 57, swingOb.y + 106], head: () => [swingOb.x + 57, swingOb.y + 22] },
+  sw1: { k: 'swing', i: 1, spot: () => [swingOb.x + 97, swingOb.y + 106], head: () => [swingOb.x + 97, swingOb.y + 22] },
+  ss0: { k: 'seesaw', i: 0, spot: () => [seesawOb.x + 4, seesawOb.y + 60], head: () => [seesawOb.x + 11, ssY(-61) - 46] },
+  ss1: { k: 'seesaw', i: 1, spot: () => [seesawOb.x + 140, seesawOb.y + 60], head: () => [seesawOb.x + 133, ssY(61) - 46] },
+};
+function buildSeats() {
+  // swing: the frame without its chains and seats, plus the two seats, so each seat can swing on its own
+  const sw = sprCanvas('swing'), x = sw.getContext('2d'), d = x.getImageData(0, 0, sw.width, sw.height);
+  const seat = sx => { const s = document.createElement('canvas'); s.width = 34; s.height = 12; s.getContext('2d').drawImage(sw, sx, 62, 34, 12, 0, 0, 34, 12); return s; };
+  const seats = [seat(40), seat(80)];
+  for (let i = 0; i < d.data.length; i += 4) if (d.data[i] === 119 && d.data[i + 1] === 123 && d.data[i + 2] === 114) d.data[i + 3] = 0;
+  x.putImageData(d, 0, 0); x.clearRect(40, 62, 34, 12); x.clearRect(80, 62, 34, 12);
+  SWF = { frame: sw, seats };
+  // seesaw: keep only the stand and its shadow; the plank is drawn fresh at whatever angle it's at
+  const ss = sprCanvas('seesaw'), y = ss.getContext('2d'), e = y.getImageData(0, 0, ss.width, ss.height), q = e.data;
+  for (let i = 0; i < q.length; i += 4) {
+    const px = (i / 4) % ss.width, py = Math.floor(i / 4 / ss.width);
+    const stand = py >= 36 && px >= 54 && px < 96 && ((q[i] === 98 && q[i + 1] === 72) || (q[i] === 196 && q[i + 1] === 154));
+    if (q[i + 3] === 255 && !stand) q[i + 3] = 0;
+  }
+  y.putImageData(e, 0, 0); SSB = ss;
+}
+function seatOcc(code) { // who's sitting here: you, or a friend
+  if (P.seat && P.seat.code === code) return { look: myLook(), since: P.seat.t0 };
+  if (MP.on) for (const f of friendsHere()) if (f.s === code && !f.h) return { look: friendLook(f), since: f.sinceS || 0 };
+  return null;
+}
+function drawSwing(c, ob) {
+  const occ = [seatOcc('sw0'), seatOcc('sw1')];
+  if (!SWF || (!occ[0] && !occ[1])) return drawSp(c, 'swing', ob.x, ob.y);
+  c.drawImage(SWF.frame, ob.x, ob.y);
+  const now = performance.now() / 1000;
+  occ.forEach((o, i) => {
+    const sx = ob.x + (i ? 80 : 40), amp = o ? Math.min(1, (now - o.since) / 1.6) * 6 : 0, dy = Math.round(Math.sin(Date.now() / 1000 * 3.1 + i * 1.9) * amp / 2) * 2;
+    c.fillStyle = '#777b72'; c.fillRect(sx + 4, ob.y + 10, 4, 52 + dy); c.fillRect(sx + 26, ob.y + 10, 4, 52 + dy);
+    if (o) c.drawImage(outfitSprite('f_front0', o.look), sx + 1, ob.y + 30 + dy);
+    c.drawImage(SWF.seats[i], sx, ob.y + 62 + dy);
+  });
+}
+function drawSeesaw(c, ob) {
+  if (!SSB) return drawSp(c, 'seesaw', ob.x, ob.y);
+  const o0 = seatOcc('ss0'), o1 = seatOcc('ss1');
+  const target = o0 && o1 ? SS.a0 * Math.sin(Date.now() / 1000 * 2.3) : o0 ? -SS.a0 : SS.a0; // whoever sits alone goes down
+  SS.a += (target - SS.a) * .25;
+  c.drawImage(SSB, ob.x, ob.y);
+  const px = ob.x + 72, cols = (a, b, col, up, hgt) => { c.fillStyle = col; for (let X = a; X < b; X += 2) c.fillRect(px + X, ssY(X + 1) - up, 2, hgt); };
+  cols(-72, 72, '#c49a61', 0, 4); cols(-72, 72, '#956a44', -4, 6); // the plank: light top, darker edge
+  cols(-72, -50, '#894738', 8, 8); cols(50, 72, '#894738', 8, 8); // red seats
+  if (o0) c.drawImage(outfitSprite('f_right0', o0.look), px - 61 - 16, ssY(-61) - 40);
+  if (o1) c.drawImage(outfitSprite('f_left0', o1.look), px + 61 - 16, ssY(61) - 40);
+  cols(-48, -42, '#624831', 14, 14); cols(40, 46, '#624831', 14, 14); // handles
+  c.fillStyle = '#777b72'; c.fillRect(px - 4, ob.y + 26, 10, 10);
+}
+swingOb.draw = drawSwing; seesawOb.draw = drawSeesaw;
+function drawWake(c, p, u) { // little rings behind the boat
+  const r = 6 + u * 18; c.fillStyle = 'rgba(214,236,230,' + ((1 - u) * .7).toFixed(2) + ')';
+  for (let i = 0; i < 12; i++) { const an = i / 12 * Math.PI * 2; c.fillRect(Math.round((p.x + Math.cos(an) * r) / 2) * 2, Math.round((p.y + Math.sin(an) * r * .45) / 2) * 2, 2, 2); }
+}
+function drawCoin(c, p, u) { // the wishing coin, spinning on its way to the fountain
+  const q = Math.min(1, u), x = p.x0 + (p.x1 - p.x0) * q, y = p.y0 + (p.y1 - p.y0) * q - Math.sin(q * Math.PI) * 48;
+  const s = SP.coin, w = s[3] - s[1], h = s[4] - s[2], k = Math.abs(Math.cos(p.age * 15)), dw = Math.max(2, Math.round(w / 2 * k / 2) * 2);
+  c.drawImage(img[s[0]], s[1], s[2], w, h, Math.round(x - dw / 2), Math.round(y - h / 4), dw, h / 2);
 }
 function taskTargets() {
   const out = [];
@@ -803,6 +960,7 @@ function taskTargets() {
       for (const o of st.m === 'apple' ? appleTrees : flowers) if (!o.hidden && !TS.picked.includes(o.i)) out.push({ x: o.x + o.w / 2, y: st.m === 'apple' ? o.y + 10 : o.y - 6, multi: 1, fx: o.x + o.w / 2, fy: o.base });
     } else { const p = targetPos(st); out.push({ x: p.x, y: p.head, fx: p.x, fy: p.y }); }
   }
+  const b = MP.on && beaconTarget(); if (b) out.push(b);
   return out;
 }
 function drawMarkers(c, t, tg) {
@@ -816,7 +974,7 @@ function drawMarkers(c, t, tg) {
 function drawEdgeArrows(tg, s, ox, oy) {
   const W = cv.width, H = cv.height, d = Math.min(window.devicePixelRatio || 1, 3);
   let best = null, bd = 1e9;
-  for (const m of tg) { const dd = dist(P.x, P.y, m.fx, m.fy); if (dd < bd) { bd = dd; best = m; } }
+  for (const m of tg) { const dd = dist(P.x, P.y, m.fx, m.fy) - (m.pri ? 1e6 : 0); if (dd < bd) { bd = dd; best = m; } } // a friend calling you wins
   if (!best) return;
   const sx = best.fx * s - ox, sy = best.fy * s - oy;
   if (sx > 0 && sx < W && sy > 0 && sy < H) return;
@@ -894,7 +1052,7 @@ function refreshMap() {
 
 /* ---------- UI ---------- */
 const act = $('act'), dlg = $('dlg'), map = $('map'), fade = $('fade');
-function setCount() { $('countN').textContent = visited.length + ' / ' + PLACES.length; }
+function setCount() { $('countN').textContent = visited.length + ' of ' + PLACES.length; }
 function say(title, text, stamp, sub) {
   const h = $('dlgT'); h.textContent = title;
   if (sub) { const sm = document.createElement('small'); sm.textContent = sub; h.appendChild(sm); }
@@ -975,7 +1133,7 @@ function travelTo(x, y, st) {
 }
 function goFade(fn) {
   closeMap(); fade.style.opacity = 1; modal = 'fade';
-  setTimeout(() => { fn(); fade.style.opacity = 0; modal = null; near = null; }, 260);
+  setTimeout(() => { leaveAll(); fn(); fade.style.opacity = 0; modal = null; near = null; }, 260);
 }
 $('mapBtn').onclick = openMap; $('mapX').onclick = closeMap;
 map.addEventListener('click', e => { if (e.target === map) closeMap(); });
@@ -1002,15 +1160,24 @@ cv.addEventListener('pointermove', e => {
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => cv.addEventListener(ev, e => { if (e.pointerId === stickId) stopStick(); }));
 const KM = { ArrowLeft: 'l', a: 'l', A: 'l', ArrowRight: 'r', d: 'r', D: 'r', ArrowUp: 'u', w: 'u', W: 'u', ArrowDown: 'dn', s: 'dn', S: 'dn' };
 addEventListener('keydown', e => {
-  if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { if (e.key === 'Escape') { closeFriends(); closeLetter(); } else if (e.key === 'Enter' && e.target.id === 'frName') $('frGo').click(); return; }
+  if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) {
+    if (e.key === 'Escape') closePanel();
+    else if (e.key === 'Enter' && e.target.id === 'frName') $('frGo').click();
+    else if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'wsText') { e.preventDefault(); tossWish(); }
+    return;
+  }
   konamiKey(e.key);
   if (KM[e.key]) { keys[KM[e.key]] = true; if (!modal) e.preventDefault(); return; }
   if (e.key === ' ' || e.key === 'Enter' || e.key === 'e' || e.key === 'E') { if (modal === 'map' || (e.target.tagName === 'BUTTON' && e.target !== act)) return; e.preventDefault(); interact(); }
   if (e.key === 'm' || e.key === 'M') modal === 'map' ? closeMap() : openMap();
   if (e.key === 't' || e.key === 'T') $('tasksHead').click();
   if (e.key === 'n' || e.key === 'N') setSound(!SND.on);
-  if (e.key === 'Escape') { if (modal === 'friends') closeFriends(); else if (modal === 'letter') closeLetter(); else if (modal === 'inside') insideLeave && insideLeave(); else if (modal === 'map') closeMap(); else if (modal === 'dlg') closeDlg(); }
+  if (e.key === 'Escape') { if (closePanel()) return; if (modal === 'inside') insideLeave && insideLeave(); else if (modal === 'map') closeMap(); else if (modal === 'dlg') closeDlg(); }
 });
+function closePanel() { // the open panel, if any: returns whether one was closed
+  const f = { friends: closeFriends, letter: closeLetter, wish: closeWish, settings: closeSettings, emote: closeEmote }[modal];
+  if (f) f(); return !!f;
+}
 addEventListener('keyup', e => { if (KM[e.key]) keys[KM[e.key]] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; stopStick(); });
 
@@ -1064,7 +1231,7 @@ function audioInit() {
 function setSound(on, boot) {
   SND.on = on;
   try { localStorage.setItem('meadowbrook-sound', on ? 'on' : 'off'); } catch (e) {}
-  const b = $('sndBtn'); b.classList.toggle('off', !on); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Sound on, tap to mute' : 'Sound off, tap to unmute');
+  const b = $('sndBtn'); b.classList.toggle('off', !on); b.setAttribute('aria-pressed', String(on)); b.textContent = 'Music and sounds: ' + (on ? 'on' : 'off');
   if (boot) return;
   if (on) audioInit(); else if (SND.ctx) SND.ctx.suspend();
 }
@@ -1120,6 +1287,11 @@ const SFX = {
     for (let i = 0; i < n; i++) { const s = t + i * (.13 + Math.random() * .05); tone(o, 'sine', s, .1, [[s, b], [s + .04, b * 1.45], [s + .1, b * 1.1]], .35); }
   },
   chime(o, t) { [72, 76, 79, 84].forEach((m, i) => pluck(o, t + i * .09, NOTE(m), .22)); },
+  neigh(o, t) { // a whinny: a wobbly falling cry, then a soft snort
+    const v = tone(o, 'sawtooth', t, 1.05, [[t, 520], [t + .12, 980], [t + .45, 780], [t + 1.05, 400]], [[t, 0], [t + .05, .5], [t + .75, .38], [t + 1.05, 0]], { type: 'bandpass', q: 3, f: [[t, 1300], [t + .3, 2100], [t + 1.05, 900]] });
+    const l = SND.ctx.createOscillator(), lg = SND.ctx.createGain(); l.frequency.value = 12; lg.gain.value = 55; l.connect(lg); lg.connect(v.frequency); l.start(t); l.stop(t + 1.1);
+    noise(o, t + 1, .28, .14, 800);
+  },
 };
 function babble(o, t, n, text) { // villagers speak in little pitched blips, one per syllable
   const base = n.vp || (n.vp = ({ v1: 150, v2: 215, v3: 290 })[n.b] * (.88 + ([...n.id].reduce((s, ch) => s + ch.charCodeAt(0), 0) % 7) * .04));
@@ -1179,6 +1351,15 @@ function drips(o, t, dur, v, n) { for (let i = 0; i < n; i++) { const s = t + Ma
 function crackles(o, t, dur, v) { for (let i = 0; i < dur * 14; i++) tick(o, t + Math.random() * dur, v * (.3 + Math.random() * .7), 1500 + Math.random() * 2500); swish(o, t, dur, v * .5, 250, 'lowpass', .7); }
 function thump(o, t, v) { tone(o, 'sine', t, .16, [[t, 150], [t + .12, 50]], v); }
 function clink(o, t, v) { ding(o, t, 2200 + Math.random() * 500, v, .45); }
+function hoof(o, t, hi) { tone(o, 'sine', t, .07, [[t, hi ? 1000 : 820], [t + .05, hi ? 560 : 460]], .2); tick(o, t, .08, 2400); }
+function coinSound(t) { // flick, a ting as it spins, the plop into the water, then a little sparkle
+  const o = out(.9, 0);
+  ding(o, t, 2637, .16, .9); ding(o, t + .07, 3951, .1, .7);
+  for (let i = 0; i < 5; i++) tick(o, t + .14 + i * .11, .06 * (1 - i / 6), 5200);
+  tone(o, 'sine', t + .8, .2, [[t + .8, 1100], [t + .9, 320]], .28);
+  swish(o, t + .8, .35, .18, 1400, 'lowpass', .8, .15); drips(o, t + .86, .5, .12, 6);
+  [79, 83, 86, 91].forEach((m, i) => pluck(o, t + 1.15 + i * .1, NOTE(m), .12));
+}
 function gullCall(o, t) { tone(o, 'square', t, .42, [[t, 900], [t + .1, 1300], [t + .42, 800]], [[t, 0], [t + .04, .1], [t + .3, .08], [t + .42, 0]], { type: 'bandpass', q: 2, f: 1500 }); }
 function roosterCall(o, t) {
   [[0, .12, 520, 660], [.16, .1, 660, 600], [.3, .16, 720, 820], [.5, .7, 840, 700]].forEach(([d, l, f0, f1]) =>
@@ -1240,7 +1421,7 @@ const HI = {
   sam: ['Coming through!', "Can't stop!", 'Parcel for... nope!'],
 };
 const THX = { tomas: 'Thank you kindly!', rosa: 'Ooh, thank you!', mira: 'Thanks, love!', nell: 'Thank you, dear!', finn: 'Cheers, matey!', bram: 'Much obliged!', pip: "You're a sweetie!", ambrose: 'Bless you!', odile: 'Splendid, thank you!', hugo: 'Thank ya kindly!', wren: 'Ta very much!', juniper: 'Aww, thanks!', sam: 'Thanks! Gotta run!' };
-const CRY = { cat: ['meow', ['Meow!', 'Mrrow!', 'Mew?']], cow: ['moo', ['Mooo!', 'Moo!']], chicken: ['bok', ['Bok bok!', 'Bawk!', 'Cluck!']], dog: ['woof', ['Woof!', 'Woof woof!']], dog2: ['woof', ['Arf!', 'Yip yip!']] };
+const CRY = { tux: ['meow', ['Mrrp.', 'Meow?', 'Mew.']], horse_bay: ['neigh', ['Neigh!', 'Hrrrm.', 'Pfffrr.']], horse_grey: ['neigh', ['Neigh!', 'Hrrrm.', 'Pfffrr.']], cat: ['meow', ['Meow!', 'Mrrow!', 'Mew?']], cow: ['moo', ['Mooo!', 'Moo!']], chicken: ['bok', ['Bok bok!', 'Bawk!', 'Cluck!']], dog: ['woof', ['Woof!', 'Woof woof!']], dog2: ['woof', ['Arf!', 'Yip yip!']] };
 const critPos = o => () => [o.x + o.w / 2, o.y - 2];
 const npcPos = n => () => [n.ob.x + n.ob.w / 2, n.ob.y - 2];
 function animalCry(o, base = 1, bubble = true, text) {
@@ -1295,8 +1476,9 @@ const CATCH = [
   [.96, 1, 'A speckled trout, nice and plump.'],
   [1, 2, 'A fat golden carp! It counts as two. Finn is going to be so jealous.'],
 ];
+function fishSnap() { if (onPier(P.x, P.y - 3)) { P.x = PIER.x1 - 20; P.y = PIER.y1 - 4; } P.dir = 'front'; } // cast from the very end of the jetty
 function goFishing() {
-  P.pose = 'fish'; modal = 'pose'; act.hidden = true; stopStick();
+  fishSnap(); P.pose = 'fish'; modal = 'pose'; act.hidden = true; stopStick();
   if (live()) { const t = SND.ctx.currentTime, o = out(.8, 0); swish(o, t, .3, .2, 1500, 'bandpass', 1, .3); tone(o, 'sine', t + .45, .15, [[t + .45, 700], [t + .58, 220]], .2); for (let i = 0; i < 6; i++) tick(o, t + 1.1 + i * .07, .15, 2500); }
   setTimeout(() => {
     P.pose = null; modal = null;
@@ -1318,7 +1500,7 @@ function feedCat() {
   say('Biscuit', FEED[feedI++ % FEED.length], fishN ? fishN + ' fish left in your basket' : 'Basket empty. Back to the dock?');
 }
 const SPOTS = [
-  { id: 'fishing', near: () => { const z = placeById.dock.z; return [(z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2, 52]; }, when: () => visited.includes('dock'), btn: 'Go fishing', go: goFishing },
+  { id: 'fishing', near: () => [(PIER.x0 + PIER.x1) / 2, PIER.y1 - 12, 40], when: () => visited.includes('dock'), btn: 'Go fishing', go: goFishing },
   { id: 'well', near: () => { const w = objs.find(o => o.k === 'well'); return [w.x + w.w / 2, w.base + 10, 34]; }, btn: 'Shout down the well', go() {
     const st = foundSecret('well');
     say('The old well', 'You lean over and shout "Hellooo!" … "hellooo…" … "llooo…" Something down there sounds a lot like a frog.', st);
@@ -1370,6 +1552,7 @@ function soundTick(dt, t) {
     else if (d > 115) n.inR = false;
   }
   for (const o of critters) {
+    if (o.hidden) continue;
     const d = dist(P.x, P.y, o.cr.fx, o.cr.fy), key = o.k === 'chicken' ? 'chickens' : o.cr.id;
     if (d < 72) { if (!o.inR && ready('c:' + key, t, 9)) animalCry(o); o.inR = true; }
     else if (d > 100) o.inR = false;
@@ -1387,7 +1570,7 @@ function soundTick(dt, t) {
   SND.idleT -= dt;
   if (SND.idleT <= 0) {
     SND.idleT = 6 + rand() * 9;
-    const near = critters.filter(o => { const d = dist(P.x, P.y, o.cr.fx, o.cr.fy); return d > 100 && d < 380; });
+    const near = critters.filter(o => { if (o.hidden) return false; const d = dist(P.x, P.y, o.cr.fx, o.cr.fy); return d > 100 && d < 380; });
     if (near.length) { const o = near[Math.floor(rand() * near.length)]; animalCry(o, .7, o.x > view.x && o.x < view.x + view.w && o.y > view.y && o.y < view.y + view.h); }
   }
   if (!live()) return;
@@ -1437,23 +1620,47 @@ function feedCow() {
 /* ---------- playing together: a shared village over Firebase ---------- */
 const FBCFG = { apiKey: 'AIzaSyC_LiHt8PLjGsJ_xt36_JwWN-tdN64vMUo', authDomain: 'small-game-a6f05.firebaseapp.com', databaseURL: 'https://small-game-a6f05-default-rtdb.asia-southeast1.firebasedatabase.app', projectId: 'small-game-a6f05', appId: '1:505351890225:web:f70aab714779b416657c10' };
 const FBV = 'https://www.gstatic.com/firebasejs/10.12.2/';
-const OUTFIT = { from: [[71, 123, 148], [101, 157, 183], [131, 185, 206]], to: [
-  [[71, 123, 148], [101, 157, 183], [131, 185, 206]], [[150, 62, 60], [192, 86, 78], [226, 128, 112]], [[66, 118, 70], [92, 150, 90], [134, 186, 120]],
-  [[104, 78, 140], [136, 108, 176], [176, 150, 210]], [[176, 100, 40], [214, 138, 62], [240, 178, 102]], [[176, 82, 120], [214, 118, 156], [240, 160, 190]]] };
-const OUTNAME = ['Blue', 'Red', 'Green', 'Purple', 'Orange', 'Pink'];
+// your look: overalls, shirt, hat, hair and skin. Each swaps the farmer art's own colours for one of these
+const DRESS = [
+  { id: 'ov', name: 'Overalls', sw: 1, from: [[71, 123, 148], [101, 157, 183], [131, 185, 206]], opts: [
+    ['Blue', [[71, 123, 148], [101, 157, 183], [131, 185, 206]]], ['Red', [[150, 62, 60], [192, 86, 78], [226, 128, 112]]], ['Green', [[66, 118, 70], [92, 150, 90], [134, 186, 120]]],
+    ['Purple', [[104, 78, 140], [136, 108, 176], [176, 150, 210]]], ['Orange', [[176, 100, 40], [214, 138, 62], [240, 178, 102]]], ['Pink', [[176, 82, 120], [214, 118, 156], [240, 160, 190]]],
+    ['Teal', [[38, 116, 114], [60, 154, 146], [108, 196, 182]]], ['Charcoal', [[56, 58, 68], [84, 88, 100], [122, 126, 140]]]] },
+  { id: 'sh', name: 'Shirt', sw: 1, from: [[161, 141, 104], [241, 232, 190]], opts: [
+    ['Cream', [[161, 141, 104], [241, 232, 190]]], ['White', [[168, 168, 166], [250, 250, 246]]], ['Yellow', [[190, 150, 60], [248, 220, 120]]], ['Pink', [[196, 120, 136], [248, 196, 206]]],
+    ['Mint', [[108, 160, 120], [200, 236, 200]]], ['Sky', [[100, 138, 184], [196, 222, 246]]], ['Lilac', [[144, 120, 170], [222, 204, 240]]], ['Rust', [[146, 80, 54], [212, 134, 94]]]] },
+  { id: 'ha', name: 'Hat', sw: 1, from: [[152, 112, 58], [223, 185, 85], [244, 215, 127], [167, 116, 64], [149, 100, 63]], opts: [
+    ['Straw', [[152, 112, 58], [223, 185, 85], [244, 215, 127], [167, 116, 64], [149, 100, 63]]], ['Red', [[118, 42, 46], [190, 70, 70], [230, 122, 110], [86, 38, 40], [80, 34, 36]]],
+    ['Blue', [[42, 68, 118], [74, 112, 176], [122, 162, 214], [214, 178, 84], [190, 156, 70]]], ['Green', [[50, 88, 50], [92, 144, 82], [140, 186, 120], [184, 82, 70], [160, 70, 60]]],
+    ['Black', [[28, 28, 34], [58, 58, 68], [94, 94, 108], [176, 62, 62], [150, 52, 52]]], ['Pink', [[156, 78, 108], [226, 136, 166], [246, 188, 208], [118, 58, 88], [108, 52, 80]]],
+    ['White', [[150, 144, 128], [232, 226, 206], [250, 248, 236], [140, 96, 76], [128, 86, 68]]]] },
+  { id: 'hr', name: 'Hair', sw: 0, from: [[121, 83, 54]], opts: [
+    ['Brown', [[121, 83, 54]]], ['Black', [[40, 34, 36]]], ['Blonde', [[206, 166, 84]]], ['Ginger', [[184, 94, 50]]], ['Grey', [[160, 158, 154]]], ['Pink', [[222, 120, 160]]], ['Blue', [[76, 110, 180]]]] },
+  { id: 'sk', name: 'Skin', sw: 0, from: [[234, 188, 133], [212, 156, 105], [180, 123, 85], [112, 75, 53]], opts: [
+    ['Peach', [[234, 188, 133], [212, 156, 105], [180, 123, 85], [112, 75, 53]]], ['Fair', [[248, 214, 182], [228, 184, 152], [200, 146, 118], [100, 70, 56]]],
+    ['Tan', [[216, 160, 108], [190, 134, 86], [156, 104, 66], [84, 54, 38]]], ['Brown', [[178, 122, 84], [152, 100, 66], [120, 78, 52], [52, 36, 26]]], ['Deep', [[126, 84, 58], [104, 68, 46], [84, 54, 36], [30, 22, 18]]]] },
+];
+const LOOK0 = DRESS.map(() => 0).join('.');
+const lookOf = a => DRESS.map((d, i) => { const v = a ? +a[i] : 0; return v >= 0 && v < d.opts.length ? v : 0; }).join('.');
+const myLook = () => lookOf(ME.o || [ME.c || 0]);
+const friendLook = f => typeof f.o === 'string' && /^\d{1,2}(\.\d{1,2}){4}$/.test(f.o) ? lookOf(f.o.split('.')) : lookOf([f.c || 0]);
+const lookCol = (look, part, shade) => DRESS[part].opts[+look.split('.')[part]][1][shade];
 const MP = { on: false, vid: null, db: null, D: null, me: null, others: {}, sendT: 0, beatT: 0, last: '', mail: [], ft: null, ftT: 0 };
 const rid = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
 let PID = ''; try { PID = localStorage.getItem('meadowbrook-pid') || ''; if (!/^[a-z0-9]{12}$/.test(PID)) { PID = rid(12); localStorage.setItem('meadowbrook-pid', PID); } } catch (e) { PID = rid(12); }
 let ME = { n: '', c: 0 }; try { ME = Object.assign(ME, JSON.parse(localStorage.getItem('meadowbrook-me') || '{}')); } catch (e) {}
+const saveMe = () => { try { localStorage.setItem('meadowbrook-me', JSON.stringify(ME)); } catch (e) {} };
 if (Q.has('debug') && /^[a-z0-9]{12}$/.test(Q.get('pid') || '')) { PID = Q.get('pid'); ME = { n: Q.get('name') || 'Tester', c: +Q.get('c') || 0 }; } // test two players in one browser
 let letters = []; try { letters = JSON.parse(localStorage.getItem('meadowbrook-letters') || '[]'); } catch (e) {}
 const saveLetters = () => { try { localStorage.setItem('meadowbrook-letters', JSON.stringify(letters.slice(-30))); } catch (e) {} };
 const unread = () => letters.filter(l => !l.read).length;
 const outfitCache = {};
-function outfitSprite(k, c) { // the farmer, in a friend's chosen colour
-  const key = k + ':' + c; if (outfitCache[key]) return outfitCache[key];
-  const cvs = sprCanvas(k); if (!c) return outfitCache[key] = cvs;
-  const x = cvs.getContext('2d'), d = x.getImageData(0, 0, cvs.width, cvs.height), m = new Map(OUTFIT.from.map((rgb, i) => [rgb.join(','), OUTFIT.to[c][i]]));
+function outfitSprite(k, look) { // the farmer, dressed in a look like '2.0.1.3.0'
+  look = look || LOOK0; const key = k + ':' + look; if (outfitCache[key]) return outfitCache[key];
+  const cvs = sprCanvas(k); if (look === LOOK0) return outfitCache[key] = cvs;
+  const idx = look.split('.').map(Number), m = new Map();
+  DRESS.forEach((dr, i) => dr.from.forEach((rgb, j) => m.set(rgb.join(','), dr.opts[idx[i]][1][j])));
+  const x = cvs.getContext('2d'), d = x.getImageData(0, 0, cvs.width, cvs.height);
   for (let i = 0; i < d.data.length; i += 4) { const t2 = m.get(d.data[i] + ',' + d.data[i + 1] + ',' + d.data[i + 2]); if (t2) { d.data[i] = t2[0]; d.data[i + 1] = t2[1]; d.data[i + 2] = t2[2]; } }
   x.putImageData(d, 0, 0); return outfitCache[key] = cvs;
 }
@@ -1474,6 +1681,8 @@ async function joinVillage(vid) {
     const upd = s => {
       if (s.key === PID) return; const v = s.val(); if (!v) return;
       const o = MP.others[s.key] || (MP.others[s.key] = { rx: v.x, ry: v.y, anim: 0, pid: s.key, isNew: 1 });
+      if ((v.s || '') !== (o.s || '')) o.sinceS = performance.now() / 1000; // just sat down on a swing
+      if (v.r !== o.r) { o.rx = v.x; o.ry = v.y; } // hopped on a horse or into the boat: no sliding across
       Object.assign(o, v);
       if (o.isNew) { o.isNew = 0; toast(v.n + ' is here!'); speak(() => [o.rx, o.ry - 52], 'Hi!'); refreshFriends(); }
     };
@@ -1487,7 +1696,7 @@ async function joinVillage(vid) {
     toast("Couldn't reach the shared village. Try again in a moment.");
   }
 }
-function mpState() { return { n: ME.n || 'Farmer', c: ME.c || 0, x: Math.round(P.x), y: Math.round(P.y), d: P.dir, m: P.moving ? 1 : 0, p: P.pose || '', h: P.alpha === 0 ? 1 : 0, t: Date.now() }; }
+function mpState() { return { n: ME.n || 'Farmer', c: ME.c || 0, o: myLook(), x: Math.round(P.x), y: Math.round(P.y), d: P.dir, f: P.face || 1, m: P.moving ? 1 : 0, p: P.pose || '', r: P.ride ? P.ride.id : '', s: P.seat ? P.seat.code : '', h: P.alpha === 0 ? 1 : 0, t: Date.now() }; }
 function mail(to, kind, text) {
   if (!MP.on) return;
   const m = { from: PID, fn: ME.n || 'Farmer', kind, t: Date.now() }; if (text) m.text = text.slice(0, 140);
@@ -1499,7 +1708,17 @@ function gotMail(m) {
   if (m.kind === 'wave') { if (o) { speak(() => [o.rx, o.ry - 52], 'Hi ' + (ME.n || 'friend') + '!'); if (live()) { const d = at3(o.rx, o.ry, 1); if (d) babble(d, SND.ctx.currentTime, { b: 'v2', id: m.from }, 'Hi there!'); } } }
   else if (m.kind === 'apple') { setApples(applesN + 1); toast(fn + ' gave you an apple!'); ding2(); }
   else if (m.kind === 'fish') { setFish(fishN + 1); toast(fn + ' gave you a fish!'); ding2(); }
-  else if (m.kind === 'letter') { letters.push({ fn, text: m.text || '', t: m.t, read: false }); saveLetters(); toast('You’ve got mail from ' + fn + '! Check your mailbox'); ding2(); }
+  else if (m.kind === 'letter') { letters.push({ fn, text: m.text || '', t: m.t, read: false }); saveLetters(); toast('You’ve got mail from ' + fn + '! Check your mailbox'); ding2(); if (o) speak(() => [o.rx, o.ry - 52], 'I wrote you a letter!', 2.8); }
+  else if (SAY[m.kind]) { // a quick message from a friend: they say it out loud, and some point the way
+    const line = SAY[m.kind];
+    if (o) { speak(() => [o.rx, o.ry - 52], line, 2.8); if (live()) babble(at3(o.rx, o.ry, 1) || out(.35, 0), SND.ctx.currentTime, { b: 'v2', id: m.from }, line); }
+    toast(m.kind === 'hug' ? fn + ' sent you a big hug ♥' : m.kind === 'outfit' ? fn + ' loves your outfit!' : fn + ': ' + line);
+    if (m.kind === 'come' || m.kind === 'follow') beacon({ pid: m.from });
+    else if (m.kind === 'fishing') beacon({ place: 'dock' });
+    else if (m.kind === 'ride') beacon({ at: [(PADDOCK[0] + PADDOCK[2]) / 2 * T, PADDOCK[1] * T] });
+    else if (m.kind === 'swings') beacon({ at: SEATS.sw0.spot() });
+    if (m.kind === 'hug') { hearts(meOb, 8); if (o) hearts(friendOb(o), 6); if (live()) ding2(); }
+  }
   else if (m.kind === 'together') { setFish(fishN + 3); toast('You and ' + fn + ' caught a giant pike together! +3 fish'); ding2(); burst(P.x, P.y - 30); doneFT('fishwith', m.from); }
   else if (m.kind === 'thanks' && o) speak(() => [o.rx, o.ry - 52], 'Thank you! ♥', 2.4);
 }
@@ -1507,7 +1726,7 @@ function mpTick(dt) {
   if (!MP.on) return;
   MP.sendT -= dt; MP.beatT -= dt;
   if (MP.sendT <= 0) {
-    MP.sendT = .15; const s = mpState(), key = [s.x, s.y, s.d, s.m, s.p, s.h, s.n, s.c].join();
+    MP.sendT = .15; const s = mpState(), key = [s.x, s.y, s.d, s.m, s.p, s.h, s.n, s.c, s.o, s.f, s.r, s.s].join();
     if (key !== MP.last || MP.beatT <= 0) { MP.last = key; MP.beatT = 10; MP.D.update(MP.me, s).catch(() => {}); }
   }
   for (const o of Object.values(MP.others)) { const k = Math.min(1, dt * 10); o.rx += (o.x - o.rx) * k; o.ry += (o.y - o.ry) * k; if (o.m) o.anim += dt; else o.anim = 0; }
@@ -1546,38 +1765,78 @@ function nearFriend() {
   for (const o of friendsHere()) { if (o.h) continue; const d = dist(P.x, P.y, o.rx, o.ry); if (d < bd) { bd = d; best = o; } }
   return best;
 }
-function friendAction(o) {
+function giveTo(o, kind) {
+  if (kind === 'apple') { if (applesN < 1) return; setApples(applesN - 1); } else { if (fishN < 1) return; setFish(fishN - 1); }
+  mail(o.pid, kind); doneFT(kind, o.pid);
+  speak(() => [P.x, P.y - 52], kind === 'apple' ? 'An apple for you!' : 'A fish for you!');
+  say(o.n, 'You hand ' + o.n + (kind === 'apple' ? ' a shiny red apple.' : ' a fresh fish.') + ' They look delighted.', '');
+}
+function friendAction(o) { // a friend task asks you to give them something: offer it straight away
   const want = MP.ft && !MP.ft.done && MP.ft.pid === o.pid ? MP.ft.kind : null;
-  const give = (kind, label, take) => ({ key: 'fr:' + o.pid + ':' + kind + ':' + applesN + ':' + fishN, btn: label, go: () => {
-    take(); mail(o.pid, kind); doneFT(kind, o.pid);
-    speak(() => [P.x, P.y - 52], kind === 'apple' ? 'An apple for you!' : 'A fish for you!');
-    say(o.n, 'You hand ' + o.n + (kind === 'apple' ? ' a shiny red apple.' : ' a fresh fish.') + ' They look delighted.', '');
-  } });
-  if (applesN > 0 && (want === 'apple' || !want)) return give('apple', 'Give ' + o.n + ' an apple', () => setApples(applesN - 1));
-  if (fishN > 0 && (want === 'fish' || !want)) return give('fish', 'Give ' + o.n + ' a fish', () => setFish(fishN - 1));
+  if ((want === 'apple' && applesN > 0) || (want === 'fish' && fishN > 0)) return { key: 'fr:' + o.pid + ':' + want, btn: 'Give ' + o.n + (want === 'apple' ? ' an apple' : ' a fish'), go: () => giveTo(o, want) };
   return null;
 }
-function waveAction(o) {
-  return { key: 'fr:' + o.pid + ':wave', btn: 'Wave at ' + o.n, go: () => { mail(o.pid, 'wave'); speak(() => [P.x, P.y - 52], 'Hi ' + o.n + '!'); if (live()) babble(out(.8, 0), SND.ctx.currentTime, { b: 'v2', id: PID }, 'Hi there!'); } };
+// things you can say to a friend standing next to you. They see it above your head, and some point them the way
+const SAY = { come: 'Come here!', follow: 'Follow me!', fishing: 'Let’s go fishing!', ride: 'Let’s go riding!', swings: 'Meet me at the swings!', outfit: 'Love your outfit!', hug: 'Big hug! ♥' };
+const meOb = { get x() { return P.x - 16; }, get y() { return P.y - 48; }, w: 32, h: 48 };
+const friendOb = o => ({ get x() { return o.rx - 16; }, get y() { return o.ry - 48; }, w: 32, h: 48 });
+let emoteTo = null;
+function openEmote(o) {
+  if (modal === 'dlg') closeDlg(); if (modal) return;
+  emoteTo = o; modal = 'emote'; act.hidden = true; stopStick();
+  $('emT').textContent = 'Say to ' + o.n;
+  const L = $('emList'); L.textContent = '';
+  const add = (kind, label, gift) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (gift) b.className = 'gift'; b.onclick = () => sendEmote(kind); L.appendChild(b); };
+  add('wave', 'Wave hello'); add('come', 'Come here!'); add('follow', 'Follow me!'); add('fishing', 'Let’s go fishing!');
+  add('ride', 'Let’s go riding!'); add('swings', 'Meet me at the swings!'); add('outfit', 'Love your outfit!'); add('hug', 'Send a hug');
+  add('letter', 'I wrote you a letter');
+  if (applesN > 0) add('apple', 'Give an apple (' + applesN + ')', 1);
+  if (fishN > 0) add('fish', 'Give a fish (' + fishN + ')', 1);
+  $('emote').hidden = false; L.firstChild.focus({ preventScroll: true });
+}
+function closeEmote() { $('emote').hidden = true; if (modal === 'emote') modal = null; near = null; }
+function sendEmote(kind) {
+  const o = emoteTo; closeEmote(); if (!o) return;
+  if (kind === 'letter') return openLetter(o);
+  if (kind === 'apple' || kind === 'fish') return giveTo(o, kind);
+  mail(o.pid, kind);
+  const line = kind === 'wave' ? 'Hi ' + o.n + '!' : SAY[kind];
+  speak(() => [P.x, P.y - 52], line, 2.4);
+  if (live()) babble(out(.8, 0), SND.ctx.currentTime, { b: 'v2', id: PID }, line);
+  if (kind === 'hug') { hearts(friendOb(o), 8); hearts(meOb, 5); }
+}
+function beacon(b) { MP.beacon = Object.assign({ until: Date.now() + 45000 }, b); }
+function beaconTarget() { // a friend asked you over: a marker and an arrow point the way, until you get there
+  const b = MP.beacon; if (!b) return null;
+  if (Date.now() > b.until) { MP.beacon = null; return null; }
+  let x, y;
+  if (b.pid) { const o = MP.others[b.pid]; if (!o || o.h) return null; x = o.rx; y = o.ry; }
+  else if (b.place) { const z = placeById[b.place].z; x = (z.x0 + z.x1) / 2; y = z.y0; }
+  else [x, y] = b.at;
+  if (dist(P.x, P.y, x, y) < 64) { MP.beacon = null; return null; }
+  return { x, y: y - 70, fx: x, fy: y, pri: 1 };
 }
 function togetherFishing() { // is a friend on the dock with you?
   if (!MP.on) return null; const z = placeById.dock.z;
   return friendsHere().find(o => o.rx > z.x0 - 30 && o.rx < z.x1 + 30 && o.ry > z.y0 - 30 && o.ry < z.y1 + 30) || null;
 }
 function drawFriend(c, o) {
-  if (o.h) return;
-  const x = Math.round(o.rx / 2) * 2, y = Math.round(o.ry / 2) * 2;
+  if (o.h || SEATS[o.s]) return; // on a swing or the seesaw, the seat draws them
+  const x = Math.round(o.rx / 2) * 2, y = Math.round(o.ry / 2) * 2, look = friendLook(o);
+  if (o.r === 'boat') return drawBoatRider(c, x, y, look);
+  if (HORSE_K[o.r]) return drawRider(c, x, y, HORSE_K[o.r], o.f || 1, look, o.m, o.anim);
   c.fillStyle = 'rgba(38,46,24,.28)'; c.beginPath(); c.ellipse(x, y - 1, 11, 4, 0, 0, 7); c.fill();
-  if (o.p === 'fish' || o.p === 'water') { const k = o.p === 'water' ? 'f_water' : 'f_fish', s = SP[k]; c.drawImage(img[s[0]], s[1], s[2], s[3] - s[1], s[4] - s[2], x - 16, y - (s[4] - s[2]) + 2, s[3] - s[1], s[4] - s[2]); return; }
+  if (o.p === 'fish' || o.p === 'water') { const cvs = outfitSprite(o.p === 'water' ? 'f_water' : 'f_fish', look); c.drawImage(cvs, x - 16, y - cvs.height + 2); return; }
   const dir = ['front', 'back', 'left', 'right'].includes(o.d) ? o.d : 'front', f = o.m ? Math.floor(o.anim * 8) % 4 : 0;
-  c.drawImage(outfitSprite('f_' + dir + f, o.c || 0), x - 16, y - 46);
+  c.drawImage(outfitSprite('f_' + dir + f, look), x - 16, y - 46);
 }
 function drawNameTags(c) {
   if (!MP.on) return;
   c.font = '800 8px ui-rounded,"SF Pro Rounded","Nunito","Trebuchet MS",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  const tag = (x, y, n, col) => { const w = Math.ceil(c.measureText(n).width / 2) * 2 + 8; c.fillStyle = 'rgba(58,41,27,.82)'; c.fillRect(Math.round(x - w / 2), y - 6, w, 11); c.fillStyle = 'rgb(' + OUTFIT.to[col || 0][2].join(',') + ')'; c.fillRect(Math.round(x - w / 2), y - 6, 2, 11); c.fillStyle = '#f6ead0'; c.fillText(n, Math.round(x) + 1, y); };
-  for (const o of friendsHere()) if (!o.h) tag(o.rx, Math.round(o.ry) - 54, o.n || 'Friend', o.c);
-  if (P.alpha !== 0) tag(P.x, Math.round(P.y) - 54, ME.n || 'You', ME.c);
+  const tag = (x, y, n, look) => { const w = Math.ceil(c.measureText(n).width / 2) * 2 + 8; c.fillStyle = 'rgba(58,41,27,.82)'; c.fillRect(Math.round(x - w / 2), y - 6, w, 11); c.fillStyle = 'rgb(' + lookCol(look, 0, 2).join(',') + ')'; c.fillRect(Math.round(x - w / 2), y - 6, 2, 11); c.fillStyle = '#f6ead0'; c.fillText(n, Math.round(x) + 1, y); };
+  const where = (x, y, s, r) => SEATS[s] ? SEATS[s].head() : [x, Math.round(y) - (r === 'boat' ? 66 : r ? 64 : 54)];
+  for (const o of friendsHere()) if (!o.h) { const [x, y] = where(o.rx, o.ry, o.s, o.r); tag(x, y, o.n || 'Friend', friendLook(o)); }
+  if (P.alpha !== 0) { const [x, y] = where(P.x, P.y, P.seat && P.seat.code, P.ride && P.ride.id); tag(x, y, ME.n || 'You', myLook()); }
 }
 function drawMailFlag(c, t) {
   if (!unread()) return;
@@ -1595,29 +1854,25 @@ function openFriends() {
 }
 function closeFriends() { $('friends').hidden = true; if (modal === 'friends') modal = null; near = null; }
 function refreshFriends() {
-  const fr = friendsHere();
+  const fr = friendsHere(); drawFrPrev();
   $('friendsBtn').textContent = MP.on ? 'Friends ' + (fr.length + 1) : 'Friends';
   $('frSetup').hidden = MP.on; $('frIn').hidden = !MP.on;
   $('frGo').textContent = MP.vid && !MP.on ? 'Join the village' : new URLSearchParams(location.search).get('village') ? 'Join the village' : 'Start a shared village';
   if (!MP.on) return;
   $('frLink').value = inviteLink();
   const ul = $('frList'); ul.textContent = '';
-  [{ n: (ME.n || 'You') + ' (you)', c: ME.c }, ...fr].forEach(o => { const li = document.createElement('li'); li.textContent = o.n; li.style.setProperty('--c', 'rgb(' + OUTFIT.to[o.c || 0][1].join(',') + ')'); ul.appendChild(li); });
+  [{ n: (ME.n || 'You') + ' (you)', me: 1 }, ...fr].forEach(o => { const li = document.createElement('li'); li.textContent = o.n; li.style.setProperty('--c', 'rgb(' + lookCol(o.me ? myLook() : friendLook(o), 0, 1).join(',') + ')'); ul.appendChild(li); });
   if (!fr.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Nobody else yet. Send them the link!'; ul.appendChild(li); }
 }
 function buildFriendsUI() {
-  const cols = $('frCols');
-  OUTFIT.to.forEach((t, i) => {
-    const b = document.createElement('button'); b.className = 'sw'; b.type = 'button'; b.style.background = 'rgb(' + t[1].join(',') + ')'; b.setAttribute('aria-label', OUTNAME[i] + ' outfit');
-    b.setAttribute('aria-pressed', String((ME.c || 0) === i)); b.onclick = () => { ME.c = i; cols.querySelectorAll('.sw').forEach((x, j) => x.setAttribute('aria-pressed', String(j === i))); }; cols.appendChild(b);
-  });
+  $('frDress').onclick = () => { closeFriends(); openSettings('friends'); };
   $('frName').value = ME.n || '';
   $('friendsBtn').onclick = openFriends; $('frX').onclick = closeFriends;
   $('friends').addEventListener('click', e => { if (e.target.id === 'friends') closeFriends(); });
   $('frGo').onclick = () => {
     const n = $('frName').value.trim().replace(/[^\p{L}\p{N} '\-]/gu, '').slice(0, 12);
     if (!n) { $('frName').focus(); toast('Pick a name first'); return; }
-    ME.n = n; try { localStorage.setItem('meadowbrook-me', JSON.stringify(ME)); } catch (e) {}
+    ME.n = n; saveMe();
     const q = new URLSearchParams(location.search).get('village');
     joinVillage(q && /^[a-z0-9-]{6,40}$/.test(q) ? q : newVillageId());
   };
@@ -1629,10 +1884,11 @@ function buildFriendsUI() {
   $('ltX').onclick = closeLetter; $('ltSend').onclick = sendLetter;
 }
 let letterTo = null;
-function openLetter() {
+function openLetter(to) {
   const fr = friendsHere(); if (!fr.length) return;
+  if (modal === 'dlg') closeDlg(); if (modal) return;
   modal = 'letter'; act.hidden = true; stopStick(); $('letterBox').hidden = false;
-  letterTo = (MP.ft && !MP.ft.done && MP.ft.kind === 'letter' && fr.find(f => f.pid === MP.ft.pid)) || fr[0];
+  letterTo = (to && fr.find(f => f.pid === to.pid)) || (MP.ft && !MP.ft.done && MP.ft.kind === 'letter' && fr.find(f => f.pid === MP.ft.pid)) || fr[0];
   const row = $('ltTo'); row.textContent = '';
   fr.forEach(f => { const b = document.createElement('button'); b.type = 'button'; b.className = 'to'; b.textContent = f.n; b.setAttribute('aria-pressed', String(f === letterTo)); b.onclick = () => { letterTo = f; row.querySelectorAll('.to').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }; row.appendChild(b); });
   $('ltText').value = ''; $('ltText').focus({ preventScroll: true });
@@ -1645,7 +1901,7 @@ function sendLetter() {
   say('Post office', 'Wren stamps your letter and pops it in the bag. It’s on its way to ' + letterTo.n + '’s mailbox.', '');
 }
 SPOTS.push(
-  { id: 'letter', near: () => { const z = placeById.post.z; return [(z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2, 46]; }, when: () => MP.on && friendsHere().length > 0 && visited.includes('post'), btn: 'Write a letter', go: openLetter },
+  { id: 'letter', near: () => { const z = placeById.post.z; return [(z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2, 46]; }, when: () => MP.on && friendsHere().length > 0 && visited.includes('post'), btn: 'Write a letter', go: () => openLetter() },
   { id: 'mailbox', near: () => { const m = objs.find(o => o.k === 'mailbox'); return [m.x + m.w / 2, m.base + 8, 40]; }, when: () => unread() > 0, btn: 'Read your letter', go() {
     const l = letters.find(x => !x.read); l.read = true; saveLetters();
     if (live()) swish(out(.8, 0), SND.ctx.currentTime, .3, .2, 3000, 'bandpass', 1, .3);
@@ -1653,11 +1909,216 @@ SPOTS.push(
   } },
 );
 
+/* ---------- riding the horses, rowing the boat, sitting on the swing and the seesaw ---------- */
+const RIDE = { hoof: 0, n: 0 };
+function mount(o) {
+  P.ride = { id: o.cr.rid, name: o.cr.name, o }; o.hidden = true; o.moving = false;
+  P.x = o.cr.fx; P.y = o.cr.fy; P.face = o.flip ? -1 : 1; P.dir = P.face < 0 ? 'left' : 'right'; near = null; act.hidden = true;
+  if (live()) SFX.neigh(out(.7, 0), SND.ctx.currentTime + .05);
+  speak(() => [P.x, P.y - 70], 'Giddy up, ' + o.cr.name + '!', 2.2);
+}
+function dismount() { // the horse stays where you leave it and grazes there
+  const r = P.ride; if (!r || !r.o) return;
+  const o = r.o, c = o.cr;
+  c.fx = c.tx = P.x; c.fy = c.ty = P.y; c.wait = 3 + rand() * 3; c.area = { x0: P.x - 70, y0: P.y - 24, x1: P.x + 70, y1: P.y + 24 }; c.away = true;
+  o.flip = P.face < 0; setPos(o, c.fx, c.fy); o.hidden = false; P.ride = null; near = null;
+  for (const [dx, dy] of [[0, 18], [0, -14], [-36, 4], [36, 4], [-30, 20], [30, 20]]) if (!blocked(P.x + dx, P.y + dy)) { P.x += dx; P.y += dy; break; }
+  P.dir = 'front';
+  if (live()) { const t = SND.ctx.currentTime; thump(out(.5, 0), t, .25); noise(out(.4, 0), t + .1, .3, .12, 900); }
+}
+function boardBoat() {
+  P.ride = { id: 'boat', name: 'the boat' }; P.x = BOAT.x; P.y = BOAT.y; P.dir = 'front'; P.moving = false; boatOb.hidden = true; near = null; act.hidden = true;
+  if (live()) { const t = SND.ctx.currentTime, o = out(.7, 0); thump(o, t, .3); swish(o, t + .05, .5, .2, 900, 'lowpass', .8, .3); }
+  speak(() => [P.x, P.y - 66], 'Row, row, row!', 2);
+}
+function boatExit() { // the nearest bit of dry land (or jetty) you can step out onto
+  let best = null, bd = 1e9;
+  for (let a = 0; a < 16; a++) {
+    const an = a / 16 * Math.PI * 2;
+    for (let r = 44; r <= 92; r += 8) { const x = P.x + Math.cos(an) * r, y = P.y - 20 + Math.sin(an) * r * .8; if (!blocked(x, y)) { if (r < bd) { bd = r; best = [x, y]; } break; } }
+  }
+  return best;
+}
+function leaveBoat(sp) {
+  setBoat(P.x, P.y); P.ride = null; boatOb.hidden = false; near = null;
+  if (sp) { P.x = sp[0]; P.y = sp[1]; } P.dir = 'front';
+  if (live()) thump(out(.6, 0), SND.ctx.currentTime, .3);
+}
+function sit(code) {
+  const S = SEATS[code], sp = S.spot();
+  P.seat = { code, t0: performance.now() / 1000 }; P.x = sp[0]; P.y = sp[1]; P.dir = 'front'; P.moving = false; near = null; act.hidden = true;
+  if (live()) creak(out(.6, 0), SND.ctx.currentTime, .3, .04, 200);
+  if (S.k === 'seesaw' && !seatOcc(code === 'ss0' ? 'ss1' : 'ss0')) toast(MP.on ? 'Ask a friend to hop on the other end!' : 'A seesaw needs two! Invite a friend from Friends');
+}
+function standUp() { if (!P.seat) return; const sp = SEATS[P.seat.code].spot(); P.x = sp[0]; P.y = sp[1]; P.seat = null; near = null; }
+function leaveAll() { // before travelling on the map
+  if (P.seat) standUp();
+  if (P.ride) { if (P.ride.id === 'boat') leaveBoat(null); else dismount(); }
+}
+function seatSound(now) { // the swing creaks at the top of each swing; the seesaw thumps at the bottom
+  const s = P.seat, S = SEATS[s.code];
+  let sg;
+  if (S.k === 'swing') sg = Math.cos(Date.now() / 1000 * 3.1 + S.i * 1.9) > 0 ? 1 : -1;
+  else if (seatOcc(S.i ? 'ss0' : 'ss1')) sg = Math.cos(Date.now() / 1000 * 2.3) > 0 ? 1 : -1;
+  else return;
+  if (s.sg && sg !== s.sg && performance.now() / 1000 - s.t0 > 1) { if (S.k === 'swing') creak(out(.5, 0), now, .35, .025, 260); else { thump(out(.6, 0), now, .35); creak(out(.5, 0), now, .25, .02, 180); } }
+  s.sg = sg;
+}
+function rideTick(dt) {
+  const fr = MP.on ? friendsHere() : [];
+  for (const h of HORSES) {
+    h.hidden = (P.ride && P.ride.o === h) || fr.some(f => f.r === h.cr.rid && !f.h); // a friend is riding her
+    const c = h.cr; // left somewhere in the village: once you're far away, she wanders home to the paddock
+    if (c.away && !h.hidden && dist(P.x, P.y, c.fx, c.fy) > 700 && !onScreen(c.fx, c.fy)) {
+      c.away = false; c.area = Object.assign({}, c.home); c.fx = c.tx = (c.home.x0 + c.home.x1) / 2 + (rand() - .5) * 120; c.fy = c.ty = (c.home.y0 + c.home.y1) / 2; setPos(h, c.fx, c.fy);
+    }
+  }
+  const inBoat = P.ride && P.ride.id === 'boat', home = BOAT.x === BOAT.hx && BOAT.y === BOAT.hy;
+  boatOb.hidden = inBoat || (home && fr.some(f => f.r === 'boat'));
+  if (!inBoat && !home && dist(P.x, P.y, BOAT.x, BOAT.y) > 640 && !onScreen(BOAT.x, BOAT.y)) setBoat(BOAT.hx, BOAT.hy); // someone rowed it back to the jetty
+  if (inBoat && P.moving) { BOAT.wakeT -= dt; if (BOAT.wakeT <= 0) { BOAT.wakeT = .28; spawn({ wake: 1, x: P.x + (rand() - .5) * 24, y: P.y + 2, life: 1.1 }); } }
+  if (!live()) return;
+  const now = SND.ctx.currentTime;
+  if (P.ride && !inBoat && P.moving) { RIDE.hoof -= dt; if (RIDE.hoof <= 0) { RIDE.hoof = .16; RIDE.n++; hoof(out(.5, 0), now, RIDE.n % 2); } }
+  if (inBoat && P.moving) { BOAT.rowT -= dt; if (BOAT.rowT <= 0) { BOAT.rowT = 1.05; const o = out(.6, 0); swish(o, now, .55, .2, 900, 'lowpass', .8, .35); drips(o, now + .45, .4, .08, 4); } }
+  if (P.seat) seatSound(now);
+}
+
+/* ---------- Smudge the stray: wanders anywhere in the village, and has opinions ---------- */
+const GOSSIP = [
+  'Okay so Bun the corgi? Main character energy. Zero thoughts, just vibes. Iconic.',
+  'Pip burned the cinnamon buns again. We are not talking about it. Okay, I’m talking about it.',
+  'Daisy has been giving the barn the silent treatment since Tuesday. It’s giving drama.',
+  'Hugo talks to his pumpkins. Lowkey wholesome, highkey concerning.',
+  'Mayor Odile has “Vote Odile” posters up. She’s running unopposed. The confidence? Love that for her.',
+  'Finn’s fish gets bigger every time he tells the story. That fish does not exist, no cap.',
+  'Biscuit thinks your chair is hers now. Bestie, delulu is not the solulu.',
+  'The chickens have a group chat and you’re not in it. Sorry, I don’t make the rules.',
+  'Wren reads every postcard before she delivers it. Slay, but also… privacy?',
+  'Mira keeps getting letters from the seaside. The tea is scalding. My lips are sealed. Mostly.',
+  'The scarecrow winked at me once. Not saying he’s sus. Just saying he’s sus.',
+  'Pepper chased his own tail for ten whole minutes. Ate and left no crumbs.',
+  'Rosa’s apples are two for a coin now. Inflation is real and she is the main villain.',
+  'Bram says “mind the sparks” to literally everyone. Sir, we get it. You have a forge.',
+  'Sam says he can’t stop. He stops at the bakery every single time. Caught in 4K.',
+  'Old Tomas buried something by the windmill when he was nine. The lore runs deep.',
+  'The bees think this year’s flowers are mid. Don’t quote me. Actually, quote me.',
+  'Juniper has done the same walk forty times today. Hot girl walk. Respect.',
+  'Father Ambrose rang the bell at 5:59 once. Rogue behaviour. The whole village was shook.',
+  'Hazel and Misty? Total situationship. They share hay but won’t put a label on it.',
+  'You? You’re giving “new in town”. It’s cute. Pat me again and I’ll tell you more.',
+];
+let gossipI = Math.floor(rand() * GOSSIP.length);
+function patStray(o) {
+  hearts(o, 5); animalCry(o, 1.1, false);
+  if (live()) purrOnce(out(.9, 0), SND.ctx.currentTime + .5, 2.2, .5);
+  say(o.cr.name, GOSSIP[gossipI++ % GOSSIP.length], '', 'village stray');
+}
+// she finds her way around on a grid of 16px squares she can stand on, then cuts corners where nothing's in the way
+const RG = { w: WW / 16, h: WH / 16, ok: null };
+function roamGrid() {
+  RG.ok = new Uint8Array(RG.w * RG.h);
+  for (let r = 0; r < RG.h; r++) for (let q = 0; q < RG.w; q++) { const x = q * 16 + 8, y = r * 16 + 8; if (x > 4 * T && x < WW - 4 * T && y > 5 * T && y < WH - 3 * T && critterOk(x, y)) RG.ok[r * RG.w + q] = 1; }
+}
+const rgOk = (x, y) => RG.ok[Math.floor(y / 16) * RG.w + Math.floor(x / 16)] === 1;
+function lineClear(x0, y0, x1, y1) { const n = Math.ceil(dist(x0, y0, x1, y1) / 6); for (let i = 1; i <= n; i++) if (!rgOk(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false; return true; }
+function roamPath(fx, fy) {
+  if (!RG.ok) roamGrid();
+  const W2 = RG.w, start = Math.floor(fy / 16) * W2 + Math.floor(fx / 16), prev = new Int32Array(W2 * RG.h).fill(-1), q = [start];
+  prev[start] = start;
+  for (let h = 0; h < q.length; h++) {
+    const i = q[h], x = i % W2, y = (i - x) / W2;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, j = ny * W2 + nx; if (nx < 0 || ny < 0 || nx >= W2 || ny >= RG.h || prev[j] !== -1 || !RG.ok[j]) continue; prev[j] = i; q.push(j); }
+  }
+  if (q.length < 20) return [];
+  let pool = q.slice(Math.floor(q.length * .1));
+  if (rand() < .3) { const nearYou = q.filter(i => dist((i % W2) * 16 + 8, Math.floor(i / W2) * 16 + 8, P.x, P.y) < 110); if (nearYou.length) pool = nearYou; } // she comes to see you now and then
+  const goal = pool[Math.floor(rand() * pool.length)], cells = [];
+  for (let i = goal; i !== start; i = prev[i]) cells.push([(i % W2) * 16 + 8, Math.floor(i / W2) * 16 + 8]);
+  cells.reverse();
+  const outP = []; let cx = fx, cy = fy, k = 0;
+  while (k < cells.length) { let j = Math.min(cells.length - 1, k + 30); while (j > k && !lineClear(cx, cy, cells[j][0], cells[j][1])) j--; outP.push(cells[j]); [cx, cy] = cells[j]; k = j + 1; }
+  return outP;
+}
+function roam(o, dt) {
+  const c = o.cr;
+  if (dist(P.x, P.y, c.fx, c.fy) < 40) { o.moving = false; return; } // stops for a pat
+  if (c.wait > 0) { c.wait -= dt; o.moving = false; return; }
+  if (!c.path || !c.path.length) { c.path = roamPath(c.fx, c.fy); if (!c.path.length) { c.wait = 2; return; } }
+  const [tx, ty] = c.path[0], dx = tx - c.fx, dy = ty - c.fy, d = Math.hypot(dx, dy);
+  if (d < 2) { c.path.shift(); if (!c.path.length) { c.wait = 3 + rand() * 6; o.moving = false; } return; }
+  const k = Math.min(c.speed * dt, d) / d; c.fx += dx * k; c.fy += dy * k; o.moving = true;
+  if (Math.abs(dx) > 1) o.flip = dx < 0;
+  setPos(o, c.fx, c.fy);
+}
+
+/* ---------- the wishing fountain ---------- */
+let wishes = []; try { wishes = JSON.parse(localStorage.getItem('meadowbrook-wishes') || '[]'); } catch (e) {}
+function openWish() {
+  if (modal === 'dlg') closeDlg(); if (modal) return;
+  modal = 'wish'; act.hidden = true; stopStick(); $('wishBox').hidden = false; $('wsText').value = ''; $('wsText').focus({ preventScroll: true });
+}
+function closeWish() { $('wishBox').hidden = true; if (modal === 'wish') modal = null; near = null; }
+function tossWish() {
+  const text = $('wsText').value.trim().replace(/\s+/g, ' ');
+  if (!text) { $('wsText').focus(); toast('Write your wish first'); return; }
+  closeWish();
+  wishes.push({ text, t: Date.now() }); try { localStorage.setItem('meadowbrook-wishes', JSON.stringify(wishes.slice(-30))); } catch (e) {} // wishes stay on this device
+  const f = placeById.market.ob, tx = f.x + f.w / 2 + Math.round((rand() - .5) * 24), ty = f.y + 98;
+  P.dir = 'back'; spawn({ coin: 1, x0: P.x + 4, y0: P.y - 34, x1: tx, y1: ty, life: .8 });
+  if (live()) coinSound(SND.ctx.currentTime + .02);
+  setTimeout(() => { spawn({ k: 'splash1', x: tx - 15, y: ty - 22, life: .5 }); burst(tx, ty - 8); }, 800);
+  setTimeout(() => say('The wishing fountain', '“' + text + '”  Plink! Your coin sinks to the bottom with all the other wishes. Now you just wait and see.', wishes.length === 1 ? 'Your first wish' : 'Wishes made: ' + wishes.length), 1350);
+}
+
+/* ---------- settings: your outfit and the sound ---------- */
+let setBack = null;
+function openSettings(back) {
+  if (modal === 'dlg') closeDlg(); if (modal) return;
+  setBack = back || null; modal = 'settings'; act.hidden = true; stopStick(); $('settings').hidden = false; refreshSettings();
+  $('stX').focus({ preventScroll: true });
+}
+function closeSettings() { $('settings').hidden = true; if (modal === 'settings') modal = null; near = null; if (setBack === 'friends') { setBack = null; openFriends(); } }
+function buildSettingsUI() {
+  const rows = $('stRows');
+  DRESS.forEach((d, i) => {
+    const lab = document.createElement('span'); lab.className = 'dlabel'; lab.id = 'dl' + d.id; lab.textContent = d.name;
+    const row = document.createElement('div'); row.className = 'swrow sm'; row.setAttribute('role', 'group'); row.setAttribute('aria-labelledby', lab.id);
+    d.opts.forEach(([nm, cols], j) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sw'; b.title = nm; b.style.background = 'rgb(' + cols[d.sw].join(',') + ')'; b.setAttribute('aria-label', d.name + ': ' + nm); b.onclick = () => setLook(i, j); row.appendChild(b); });
+    rows.append(lab, row);
+  });
+  $('setBtn').onclick = () => openSettings(); $('stX').onclick = closeSettings;
+  $('settings').addEventListener('click', e => { if (e.target.id === 'settings') closeSettings(); });
+  $('sndBtn').onclick = () => setSound(!SND.on);
+}
+function setLook(part, j) {
+  const a = myLook().split('.').map(Number); a[part] = j;
+  ME.o = a; ME.c = a[0] < 6 ? a[0] : 0; saveMe(); refreshSettings(); drawFrPrev();
+}
+function refreshSettings() {
+  const a = myLook().split('.').map(Number);
+  $('stRows').querySelectorAll('.swrow').forEach((row, i) => row.querySelectorAll('.sw').forEach((b, j) => b.setAttribute('aria-pressed', String(a[i] === j))));
+  $('stStats').textContent = 'Places visited: ' + visited.length + ' of ' + PLACES.length + ' · Secrets found: ' + secrets.length + ' of ' + SECRET_N + ' · Wishes made: ' + wishes.length;
+}
+function drawLookPreview(t) { // you, facing front and walking on the spot
+  const g2 = $('stPrev').getContext('2d'), look = myLook();
+  g2.clearRect(0, 0, 96, 60); g2.imageSmoothingEnabled = false;
+  g2.drawImage(outfitSprite('f_front0', look), 10, 8); g2.drawImage(outfitSprite('f_right' + Math.floor(t * 6) % 4, look), 54, 8);
+}
+function drawFrPrev() { const g2 = $('frPrev').getContext('2d'); g2.clearRect(0, 0, 32, 48); g2.drawImage(outfitSprite('f_front0', myLook()), 0, 0); }
+SPOTS.push(
+  { id: 'boat', near: () => [BOAT.x - 10, BOAT.y - 30, 70], when: () => !boatOb.hidden && visited.includes('dock'), btn: 'Row the boat', go: boardBoat },
+  { id: 'wish', near: () => { const f = placeById.market.ob; return [f.x + f.w / 2, f.base + 12, 46]; }, when: () => visited.includes('market'), btn: 'Toss a wishing coin', go: openWish },
+  ...Object.keys(SEATS).map(code => ({ id: 'seat:' + code, near: () => { const sp = SEATS[code].spot(); return [sp[0], sp[1], SEATS[code].k === 'swing' ? 22 : 28]; }, when: () => !seatOcc(code), btn: SEATS[code].k === 'swing' ? 'Sit on the swing' : 'Hop on the seesaw', go: () => sit(code) })),
+);
+
 /* ---------- loop ---------- */
 let whereName = '';
 function moveCritters(dt) {
   for (const o of critters) {
     const c = o.cr;
+    if (o.hidden) { o.moving = false; continue; }
+    if (c.roam) { roam(o, dt); continue; }
     c.lure = Math.max(0, c.lure - dt);
     if (dist(P.x, P.y, c.fx, c.fy) < 40 && !c.lure) { o.moving = false; continue; }
     if (c.wait > 0) { c.wait -= dt; o.moving = false; continue; }
@@ -1686,6 +2147,11 @@ function movePeople(dt) {
   }
 }
 function findAction() {
+  if (P.seat) return { key: 'seat:off', btn: SEATS[P.seat.code].k === 'swing' ? 'Hop off the swing' : 'Hop off the seesaw', go: standUp };
+  if (P.ride) {
+    if (P.ride.id !== 'boat') return { key: 'ride:off', btn: 'Get off ' + P.ride.name, go: dismount };
+    const sp = boatExit(); return sp ? { key: 'boat:off', btn: 'Get out of the boat', go: () => leaveBoat(sp) } : null;
+  }
   for (const t of TS.tasks) {
     const st = stepOf(t); if (!st) continue;
     if (stepHere(st)) return { key: 'task:' + t.id + ':' + t.step + ':' + t.n, btn: st.btn, task: 1, go: () => doStep(t) };
@@ -1695,12 +2161,18 @@ function findAction() {
   for (const n of people) { const d = dist(P.x, P.y, n.fx, n.fy); if (d < bd) { bd = d; best = n; } }
   if (best) { const n = best; return { key: 'npc:' + n.id, btn: 'Talk to ' + n.name.replace('Father ', '').replace('Mayor ', ''), go: () => { if (live()) babble(out(.8, 0), SND.ctx.currentTime + .02, n, n.lines[n.li].split(' ').slice(0, 6).join(' ')); say(n.name, n.lines[n.li], '', n.role); n.li = (n.li + 1) % n.lines.length; } }; }
   for (const o of critters) {
+    if (o.hidden) continue;
+    if (o.cr.rid && dist(P.x, P.y, o.cr.fx, o.cr.fy) < 50) return { key: 'ride:' + o.cr.rid, btn: 'Ride ' + o.cr.name, go: () => mount(o) };
+    if (o.cr.roam && dist(P.x, P.y, o.cr.fx, o.cr.fy) < 40) return { key: 'cr:stray', btn: 'Pat ' + o.cr.name, go: () => patStray(o) };
     if (dist(P.x, P.y, o.cr.fx, o.cr.fy) < 40) { const c = o.cr; if (o.k === 'cat' && fishN > 0) return { key: 'cr:cat:feed' + fishN, btn: 'Feed Biscuit a fish', go: feedCat }; if (o.k === 'cow' && applesN > 0) return { key: 'cr:cow:feed' + applesN, btn: 'Give Daisy an apple', go: feedCow }; return { key: 'cr:' + c.id, btn: c.btn, go: () => { const L = c.lines[c.li || 0]; c.li = ((c.li || 0) + 1) % c.lines.length; animalCry(o, 1.2, false); if (o.k === 'dog' || o.k === 'dog2') hearts(o, 5); if (o.k === 'cat' && petCat(o)) return; say(c.name, L); } }; }
   }
   const tree = freeTree(); if (tree) return { key: 'tree:' + tree.i, btn: 'Pick an apple', go: () => pickApple(tree) };
-  for (const sp of SPOTS) { if (sp.when && !sp.when()) continue; const [x, y, r] = sp.near(); if (dist(P.x, P.y, x, y) < r) return { key: 'spot:' + sp.id, btn: sp.btn, go: () => sp.go() }; }
+  for (const sp of SPOTS) {
+    if (sp.when && !sp.when()) continue; const [x, y, r] = sp.near();
+    if (fr && sp.id.startsWith('seat:') && dist(P.x, P.y, fr.rx, fr.ry) < dist(P.x, P.y, x, y)) continue; // a friend right beside you comes before an empty swing
+    if (dist(P.x, P.y, x, y) < r) return { key: 'spot:' + sp.id, btn: sp.btn, go: () => sp.go() }; }
   for (const p of zones) if (P.x > p.z.x0 && P.x < p.z.x1 && P.y > p.z.y0 && P.y < p.z.y1 + 4) return { key: 'zone:' + p.id, btn: p.btn || 'Visit ' + p.name.toLowerCase(), go: () => visitPlace(p) };
-  if (fr) return waveAction(fr);
+  if (fr) return { key: 'fr:' + fr.pid + ':talk', btn: 'Talk to ' + fr.n, go: () => openEmote(fr) };
   return null;
 }
 function update(dt, t) {
@@ -1710,19 +2182,23 @@ function update(dt, t) {
     if (vx || vy) { const d = Math.hypot(vx, vy); vx /= d; vy /= d; } else { vx = jx; vy = jy; }
   }
   const mag = Math.hypot(vx, vy);
+  if (P.seat && mag > .1) standUp(); // walk away to get off the swing
   P.moving = mag > .1;
   if (P.moving) {
-    const ux = vx / mag, uy = vy / mag, sp = 132 * Math.max(.6, Math.min(1, mag));
-    const nx = P.x + ux * sp * dt; if (!blocked(nx, P.y)) P.x = nx;
-    const ny = P.y + uy * sp * dt; if (!blocked(P.x, ny)) P.y = ny;
+    const boat = P.ride && P.ride.id === 'boat', horse = P.ride && !boat, hw = horse && !blocked(P.x, P.y, 16, false) ? 16 : 8;
+    const ok = (x, y) => boat ? boatOk(x, y) : !blocked(x, y, hw, !horse); // horses stay off the jetty, the boat stays on the water
+    const ux = vx / mag, uy = vy / mag, sp = (boat ? 84 : horse ? 220 : 132) * Math.max(.6, Math.min(1, mag));
+    const nx = P.x + ux * sp * dt; if (ok(nx, P.y)) P.x = nx;
+    const ny = P.y + uy * sp * dt; if (ok(P.x, ny)) P.y = ny;
     const horiz = P.dir === 'left' || P.dir === 'right';
     if (Math.abs(ux) > Math.abs(uy) * (horiz ? .8 : 1.25)) P.dir = ux < 0 ? 'left' : 'right';
     else P.dir = uy < 0 ? 'back' : 'front';
+    if (Math.abs(ux) > .35) P.face = ux < 0 ? -1 : 1;
     P.t += dt;
   } else P.t = 0;
   if (P.enter) stepEnter(dt);
   mpTick(dt);
-  moveCritters(dt); movePeople(dt); ambient(dt, t); soundTick(dt, t);
+  moveCritters(dt); movePeople(dt); ambient(dt, t); soundTick(dt, t); rideTick(dt);
   if (!modal) {
     const a = findAction();
     if ((a && a.key) !== (near && near.key)) {
@@ -1739,6 +2215,7 @@ function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
   secT -= dt; if (secT <= 0) { secT = .25; tickTasks(); }
   update(dt, now / 1000); draw(now / 1000);
+  if (modal === 'settings') drawLookPreview(now / 1000);
   requestAnimationFrame(frame);
 }
 function resize() {
@@ -1756,8 +2233,12 @@ function init() {
   people.forEach(n => pcv[n.id] = [0, 1, 2].map(f => recolor(n.b + '_' + f, n.sw)));
   SAILS = spinFrames('wm_sails', 96, 74, 48);
   WHEEL = spinFrames('mill_wheel', 44, 46, 24, 44);
-  buildGround(); buildMinimap(); setCount(); resize();
-  $('sndBtn').onclick = () => setSound(!SND.on); setSound(SND.on, true);
+  buildSeats(); buildGround(); buildMinimap(); setCount(); resize();
+  buildSettingsUI(); setSound(SND.on, true);
+  $('wsCoin').src = iconURL('coin'); $('wsX').onclick = closeWish; $('wsGo').onclick = tossWish;
+  $('wishBox').addEventListener('click', e => { if (e.target.id === 'wishBox') closeWish(); });
+  $('emX').onclick = closeEmote; $('emote').addEventListener('click', e => { if (e.target.id === 'emote') closeEmote(); });
+  $('letterBox').addEventListener('click', e => { if (e.target.id === 'letterBox') closeLetter(); });
   if (TS.round !== roundNow() || Q.has('tasks')) newRound(roundNow());
   flowers.forEach(f => f.hidden = TS.picked.includes(f.i));
   for (const [c, r] of [[11, 64.5], [10, 65], [12, 65.5], [9.5, 64], [13, 64.5], [11, 66]]) if (!blocked(c * T, r * T)) { DIG.x = c * T; DIG.y = r * T; break; }
@@ -1769,7 +2250,8 @@ function init() {
   if (!Q.has('nointro') && !Q.has('full') && !startAt) say('Welcome to Meadowbrook', 'Drag anywhere (or use the arrow keys) to walk. Your three village tasks are top left, and a gold ! shows where to go. New tasks arrive every 15 minutes. Tap the button that pops up to visit, talk or help.');
   requestAnimationFrame(frame);
 }
-if (Q.has('debug')) window.__mb = { faceIcon, TAB_ICONS, P, get TS() { return TS; }, people, critters, placeById, peopleById, critterById, TZ, appleTrees, flowers, parts, get modal() { return modal; }, get near() { return near && near.btn; }, SND, bubbles, SFX, INSIDE, babble, playBar, visitPlace, DIG, SPOTS, get secrets() { return secrets; }, MP, joinVillage, gotMail };
+if (Q.has('debug')) window.__mb = { faceIcon, TAB_ICONS, P, get TS() { return TS; }, people, critters, placeById, peopleById, critterById, TZ, appleTrees, flowers, parts, get modal() { return modal; }, get near() { return near && near.btn; }, SND, bubbles, SFX, INSIDE, babble, playBar, visitPlace, DIG, SPOTS, get secrets() { return secrets; }, MP, joinVillage, gotMail,
+  BOAT, boatOb, HORSES, stray, SEATS, PIER, sit, standUp, mount, dismount, boardBoat, leaveBoat, boatOk, openWish, tossWish, openEmote, sendEmote, openSettings, setLook, myLook, travel, roamPath, get wishes() { return wishes; }, SS };
 let loaded = 0; const names = Object.keys(ATL);
 names.forEach(n => { const im = new Image(); im.onload = () => { if (++loaded === names.length) init(); }; im.src = ATL[n]; img[n] = im; });
 }
