@@ -549,6 +549,26 @@ function doStep(t) {
 }
 const fmt2 = n => String(n).padStart(2, '0');
 function nextTime() { const d = new Date((TS.round + 1) * ROUND_MS); return d.getHours() + ':' + fmt2(d.getMinutes()); }
+function faceIcon(k, crop) { // a round 64px icon from the top of a sprite (crop = rows to keep, 0 = all)
+  const s = SP[k], sw = s[3] - s[1] || 32, sh = s[4] - s[2] || 48, W = k.startsWith('f_') ? 32 : sw, H = k.startsWith('f_') ? 48 : sh;
+  const src = document.createElement('canvas'); src.width = W; src.height = H;
+  const g = src.getContext('2d'); g.drawImage(img[s[0]], s[1], s[2], W, H, 0, 0, W, H);
+  const d = g.getImageData(0, 0, W, H).data, on = (x, y) => d[(y * W + x) * 4 + 3] > 40;
+  let y0 = H, y1 = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (on(x, y)) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const hh = crop ? Math.min(crop, y1 - y0 + 1) : y1 - y0 + 1; let x0 = W, x1 = 0;
+  for (let y = y0; y < y0 + hh; y++) for (let x = 0; x < W; x++) if (on(x, y)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+  const cw = x1 - x0 + 1, side = Math.max(cw, hh) + 2, k2 = Math.max(1, Math.floor(64 / side)), N = side * k2, out = document.createElement('canvas'); out.width = out.height = N;
+  const o = out.getContext('2d'); o.imageSmoothingEnabled = false;
+  o.fillStyle = '#86ab59'; o.beginPath(); o.roundRect(0, 0, N, N, N * .22); o.fill();
+  o.drawImage(src, x0, y0, cw, hh, Math.round((side - cw) / 2) * k2, Math.round((side - hh) / 2) * k2, cw * k2, hh * k2);
+  return out.toDataURL('image/png');
+}
+const TAB_ICONS = { farmer: ['f_front0', 22], cat: ['cat', 0] };
+function setTabIcon() {
+  const [k, crop] = TAB_ICONS[Q.get('icon')] || TAB_ICONS.cat;
+  let l = document.querySelector('link[rel=icon]'); if (!l) { l = document.createElement('link'); l.rel = 'icon'; document.head.appendChild(l); }
+  l.type = 'image/png'; l.href = faceIcon(k, crop);
+}
 const iconCache = {};
 function iconURL(k) { if (!iconCache[k]) { const c = sprCanvas(k); iconCache[k] = c.toDataURL(); } return iconCache[k]; }
 function renderTasks() {
@@ -1739,7 +1759,7 @@ function init() {
   if (TS.round !== roundNow() || Q.has('tasks')) newRound(roundNow());
   flowers.forEach(f => f.hidden = TS.picked.includes(f.i));
   for (const [c, r] of [[11, 64.5], [10, 65], [12, 65.5], [9.5, 64], [13, 64.5], [11, 66]]) if (!blocked(c * T, r * T)) { DIG.x = c * T; DIG.y = r * T; break; }
-  $('fishImg').src = iconURL('i_fish'); setFish(fishN); $('appleImg').src = iconURL('i_apple'); setApples(applesN);
+  try { setTabIcon(); } catch (e) {} $('fishImg').src = iconURL('i_fish'); setFish(fishN); $('appleImg').src = iconURL('i_apple'); setApples(applesN);
   buildFriendsUI(); refreshFriends();
   { const v = Q.get('village'); if (v && /^[a-z0-9-]{6,40}$/.test(v)) { if (ME.n) joinVillage(v); else setTimeout(openFriends, 300); } }
   renderTasks(); tickTasks();
@@ -1747,7 +1767,7 @@ function init() {
   if (!Q.has('nointro') && !Q.has('full') && !startAt) say('Welcome to Meadowbrook', 'Drag anywhere (or use the arrow keys) to walk. Your three village tasks are top left, and a gold ! shows where to go. New tasks arrive every 15 minutes. Tap the button that pops up to visit, talk or help.');
   requestAnimationFrame(frame);
 }
-if (Q.has('debug')) window.__mb = { P, get TS() { return TS; }, people, critters, placeById, peopleById, critterById, TZ, appleTrees, flowers, parts, get modal() { return modal; }, get near() { return near && near.btn; }, SND, bubbles, SFX, INSIDE, babble, playBar, visitPlace, DIG, SPOTS, get secrets() { return secrets; }, MP, joinVillage, gotMail };
+if (Q.has('debug')) window.__mb = { faceIcon, TAB_ICONS, P, get TS() { return TS; }, people, critters, placeById, peopleById, critterById, TZ, appleTrees, flowers, parts, get modal() { return modal; }, get near() { return near && near.btn; }, SND, bubbles, SFX, INSIDE, babble, playBar, visitPlace, DIG, SPOTS, get secrets() { return secrets; }, MP, joinVillage, gotMail };
 let loaded = 0; const names = Object.keys(ATL);
 names.forEach(n => { const im = new Image(); im.onload = () => { if (++loaded === names.length) init(); }; im.src = ATL[n]; img[n] = im; });
 }
