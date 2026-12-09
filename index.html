@@ -648,6 +648,9 @@ const ripples = [];
 for (let r = 36; r < 50; r++) for (let c = 61; c < 75; c++) if (R() < .07) ripples.push({ c, r, ph: R() * 7 });
 let fishT = 3, leafT = 1, view = { x: 0, y: 0, w: 1, h: 1 };
 function spawn(p) { parts.push(Object.assign({ age: 0, a: 1 }, p)); }
+function hearts(o, n = 7) { // little love hearts that float up around an animal's head
+  for (let i = 0; i < n; i++) { const side = i % 2 ? 1 : -1; spawn({ heart: 1, of: o, dx: side * (o.w * .22 + rand() * 10), dy: o.h * .3 + rand() * 8, vx: side * (3 + rand() * 5), vy: -16 - rand() * 8, life: 1.9 + rand() * .6, age: -i * .16, ph: rand() * 6, big: rand() < .4 ? 2 : 1 }); }
+}
 function burst(x, y) { for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28; spawn({ k: 'spark0', x, y, vx: Math.cos(a) * 46, vy: Math.sin(a) * 46 - 10, life: .9, fadeIn: 0 }); } }
 function ambient(dt, t) {
   for (const ch of chim) { ch.next -= dt; if (ch.next <= 0) { ch.next = .9 + rand() * .8; spawn({ k: rand() < .5 ? 'puff_s' : 'puff', x: ch.x - 8 + rand() * 4, y: ch.y - 10, vx: 4 + rand() * 4, vy: -12 - rand() * 5, life: 2.8, smoke: 1 }); } }
@@ -666,10 +669,21 @@ function ambient(dt, t) {
   for (let i = parts.length - 1; i >= 0; i--) {
     const p = parts[i]; p.age += dt;
     if (p.age >= p.life) { parts.splice(i, 1); continue; }
+    if (p.heart) { if (p.age > 0) { p.dx += p.vx * dt; p.dy += p.vy * dt; p.vx *= .97; } continue; }
     if (p.vx != null) { p.x += p.vx * dt; p.y += p.vy * dt; }
     if (p.k === 'spark0') { p.vx *= .92; p.vy *= .92; }
   }
   for (const b of bees) b.a += b.sp * dt * 1.6;
+}
+const HEART = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'];
+function drawHeart(c, p, u) {
+  const k = p.big, pop = Math.min(1, p.age / .18), x0 = Math.round(p.of.x + p.of.w / 2 + p.dx + Math.sin(p.age * 5 + p.ph) * 3 - 3.5 * k), y0 = Math.round(p.of.y + p.dy - 6 * k);
+  c.globalAlpha = Math.min(pop, u > .65 ? (1 - u) / .35 : 1);
+  const cell = (col, r, color) => { c.fillStyle = color; c.fillRect(x0 + col * k, y0 + r * k, k, k); };
+  for (let r = 0; r < 6; r++) for (let col = 0; col < 7; col++) if (HEART[r][col] === '#') { c.fillStyle = '#7a1f3a'; c.fillRect(x0 + col * k - 1, y0 + r * k - 1, k + 2, k + 2); }
+  for (let r = 0; r < 6; r++) for (let col = 0; col < 7; col++) if (HEART[r][col] === '#') cell(col, r, r > 3 ? '#e0457b' : '#ff6f9c');
+  cell(1, 1, '#ffd3e2');
+  c.globalAlpha = 1;
 }
 function drawParts(c, t, under) {
   for (const p of parts) {
@@ -683,6 +697,7 @@ function drawParts(c, t, under) {
       continue;
     }
     if (under) continue;
+    if (p.heart) { if (p.age > 0) drawHeart(c, p, u); continue; }
     c.globalAlpha = p.smoke ? Math.min(1, u * 5) * (1 - u) * .85 : p.fadeIn ? Math.min(1, p.age / p.fadeIn) * (1 - Math.max(0, u - .7) / .3) : 1 - u;
     const sway = p.leaf != null ? Math.sin(p.age * 2.4 + p.leaf) * 9 : 0;
     drawSp(c, p.k, Math.round(p.x + sway), Math.round(p.y), p.leaf != null && Math.sin(p.age * 2.4 + p.leaf) < 0);
@@ -1224,6 +1239,7 @@ function thank(st) { // after you hand something over
     if (live()) { babble(out(.9, 0), SND.ctx.currentTime + .05, n, w); }
   } else if (st.a) {
     const o = critterById[st.a];
+    if (o.k === 'cat' || o.k === 'cow') hearts(o);
     if (o.k === 'cat') { speak(critPos(o), 'Purrr… ♥', 2.6); if (live()) { SFX.meow(out(.8, 0), SND.ctx.currentTime + .05); purrOnce(out(1, 0), SND.ctx.currentTime + .4, 2.6, .6); } }
     else animalCry(o, 1.2, true, o.k === 'cow' ? 'Mooo! ♥' : undefined);
   }
